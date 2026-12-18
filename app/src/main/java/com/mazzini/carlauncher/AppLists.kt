@@ -15,6 +15,7 @@ import android.widget.TextView
 fun loadLaunchableApps(ctx: Context): List<ResolveInfo> {
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return ctx.packageManager.queryIntentActivities(intent, 0)
+        .filter { it.activityInfo.packageName != ctx.packageName }
         .sortedBy { it.loadLabel(ctx.packageManager).toString().lowercase() }
 }
 
