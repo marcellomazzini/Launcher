@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Car Launcher</string>
-    <string name="weather_title">Ensolarado</string>
-    <string name="weather_range">Máx 40° · Mín 30°</string>
-</resources>
