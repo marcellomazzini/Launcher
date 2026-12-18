@@ -222,9 +222,8 @@ class MainActivity : Activity() {
                 tv.textSize = 46f
                 tv.typeface = Typeface.DEFAULT_BOLD
                 volLevel = tv
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                lp.marginStart = dp(14)
-                lp.marginEnd = dp(14)
+                // Ocupa o espaco entre os dois botoes de volume, centralizado
+                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 bottomBar.addView(tv, lp)
             } else if (item.highlight) {
                 val lp = LinearLayout.LayoutParams(dp(62), dp(62))
