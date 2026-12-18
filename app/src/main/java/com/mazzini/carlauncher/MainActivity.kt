@@ -75,7 +75,9 @@ class MainActivity : Activity() {
 
     private val locListener = object : LocationListener {
         override fun onLocationChanged(loc: Location) {
-            speedView.setSpeed(if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else null)
+            // Com fix de GPS parado, a velocidade e 0 (nao "--")
+            val kmh = if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else 0
+            speedView.setSpeed(kmh)
         }
         override fun onStatusChanged(p: String?, s: Int, b: Bundle?) {}
         override fun onProviderEnabled(p: String) {}
@@ -295,14 +297,23 @@ class MainActivity : Activity() {
                 "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
             "volume_minus" -> {
-                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                changeVolume(-1)
                 updateVolume()
             }
             "volume_plus" -> {
-                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                changeVolume(+1)
                 updateVolume()
             }
         }
+    }
+
+    /** Ajusta o volume de midia em passos (cerca de 15 niveis), gravando o nivel direto. */
+    private fun changeVolume(dir: Int) {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val step = maxOf(1, max / 15)
+        val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val next = (cur + dir * step).coerceIn(0, max)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, AudioManager.FLAG_SHOW_UI)
     }
 
     private fun updateVolume() {

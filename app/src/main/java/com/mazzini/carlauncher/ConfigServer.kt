@@ -41,7 +41,16 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         /** IPv4 da central na rede atual (Wi-Fi de casa ou ponto de acesso da central). */
         fun localIp(): String? {
             try {
-                for (ni in Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                // Prefere Wi-Fi/ponto de acesso (wlan, ap) e deixa a rede de celular por ultimo
+                val all = Collections.list(NetworkInterface.getNetworkInterfaces())
+                    .sortedBy { ni ->
+                        when {
+                            ni.name.startsWith("wlan") || ni.name.startsWith("ap") || ni.name.startsWith("swlan") -> 0
+                            ni.name.startsWith("rmnet") || ni.name.startsWith("ccmni") -> 2
+                            else -> 1
+                        }
+                    }
+                for (ni in all) {
                     if (!ni.isUp || ni.isLoopback) continue
                     for (addr in Collections.list(ni.inetAddresses)) {
                         if (!addr.isLoopbackAddress && addr.address.size == 4) return addr.hostAddress
