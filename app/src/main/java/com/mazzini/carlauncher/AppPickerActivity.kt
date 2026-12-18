@@ -2,6 +2,7 @@ package com.mazzini.carlauncher
 
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.AdapterView
@@ -27,6 +28,7 @@ class AppPickerActivity : Activity() {
                 }
                 LauncherStore.save(this@AppPickerActivity, cfg)
                 Toast.makeText(this@AppPickerActivity, "Atalho salvo", Toast.LENGTH_SHORT).show()
+                setResult(RESULT_OK, Intent().putExtra("target", comp))
                 finish()
             }
         }
