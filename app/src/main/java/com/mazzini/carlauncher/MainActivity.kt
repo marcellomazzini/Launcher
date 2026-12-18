@@ -244,7 +244,6 @@ class MainActivity : Activity() {
         iv.scaleType = ImageView.ScaleType.FIT_CENTER
         iv.contentDescription = item.label
         iv.setPadding(pad, pad, pad, pad)
-        if (item.highlight) iv.background = resources.getDrawable(R.drawable.bg_vol_circle, theme)
         iv.setOnClickListener { onItemClick(item) }
         if (item.type == "app") {
             iv.setOnLongClickListener {
