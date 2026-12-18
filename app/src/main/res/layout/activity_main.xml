@@ -1,235 +1,242 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Layout em linhas e colunas (sem posicoes fixas), para nada ficar em cima de outro.
-     Ids usados por MainActivity.kt. Tela de referencia: 1024x600 dp. -->
+<!-- Layout no modelo da previa: faixa do topo, lateral, centro (velocimetro + player) e foto do carro.
+     Tudo em linhas e colunas, sem posicoes fixas. Ids usados por MainActivity.kt. Tela de referencia: 1024x600 dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/black"
     android:orientation="vertical"
-    android:paddingStart="8dp"
+    android:paddingStart="12dp"
     android:paddingEnd="16dp"
-    android:paddingTop="8dp"
+    android:paddingTop="6dp"
     android:paddingBottom="10dp">
 
-    <!-- Linha 1: lateral | coluna de info | centro (topo + velocimetro) | foto do carro -->
+    <!-- Faixa do topo: logo | hora | data | clima | ... | saudacao | atalhos -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <!-- Lateral esquerda: apps -->
         <LinearLayout
-            android:id="@+id/sideBar"
-            android:layout_width="64dp"
-            android:layout_height="match_parent"
-            android:orientation="vertical" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Coluna de info: logo, relogio, data, saudacao, clima -->
-        <LinearLayout
-            android:layout_width="220dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
-            android:orientation="vertical">
-
-            <LinearLayout
+            <ImageView
+                android:id="@+id/logoImage"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/logoImage"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:adjustViewBounds="true"
-                    android:contentDescription="Logotipo" />
-
-                <TextView
-                    android:id="@+id/logoText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:layout_height="22dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="Logotipo" />
 
             <TextView
-                android:id="@+id/clockText"
+                android:id="@+id/logoText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/blue"
-                android:textSize="46sp"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/clockText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:textColor="@color/blue"
+            android:textSize="38sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@color/grey" />
+
+        <TextView
+            android:id="@+id/dateText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/white"
+            android:textSize="16sp" />
+
+        <!-- Clima: oculto sem internet ou sem cidade -->
+        <LinearLayout
+            android:id="@+id/weatherBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/weatherTemp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/white"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/dateText"
+                android:id="@+id/weatherLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/white"
-                android:textSize="15sp" />
+                android:layout_marginStart="8dp"
+                android:textColor="@color/grey"
+                android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/greetingText"
+                android:id="@+id/weatherRange"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/white"
-                android:textSize="14sp" />
-
-            <!-- Clima: oculto sem internet ou sem cidade -->
-            <LinearLayout
-                android:id="@+id/weatherBox"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/weatherTemp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/weatherLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/weatherRange"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:layout_marginStart="8dp"
+                android:textColor="@color/grey"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Centro: atalhos do topo em cima, velocimetro embaixo -->
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/greetingText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+
+        <!-- Atalhos do topo: Wi-Fi, Bluetooth, Ajustes -->
+        <LinearLayout
+            android:id="@+id/topIcons"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </LinearLayout>
+
+    <!-- Meio: lateral | centro (velocimetro + player) | foto do carro -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Lateral: apps, dentro de uma faixa com espaco entre os icones -->
+        <LinearLayout
+            android:id="@+id/sideBar"
+            android:layout_width="70dp"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_outline_pill"
+            android:orientation="vertical"
+            android:paddingBottom="18dp"
+            android:paddingTop="18dp" />
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/topIcons"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="end|center_vertical"
-                android:orientation="horizontal" />
 
             <com.mazzini.carlauncher.SpeedView
                 android:id="@+id/speedView"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
+
+            <!-- Player (Spotify, Bluetooth, CarPlay...) -->
+            <LinearLayout
+                android:id="@+id/playerCard"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/playerLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="PLAYER"
+                        android:textColor="@color/grey"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/playerTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Nada tocando"
+                        android:textColor="@color/white"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/playerArtist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/grey"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/playerPrev"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="Anterior"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_prev" />
+
+                <ImageView
+                    android:id="@+id/playerPlay"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:contentDescription="Tocar ou pausar"
+                    android:src="@drawable/ic_pause_circle" />
+
+                <ImageView
+                    android:id="@+id/playerNext"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="Próxima"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_next" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Foto do carro (fundo transparente via PNG) -->
         <ImageView
             android:id="@+id/carImage"
-            android:layout_width="300dp"
+            android:layout_width="290dp"
             android:layout_height="match_parent"
             android:adjustViewBounds="true"
             android:contentDescription="Carro"
             android:scaleType="fitCenter" />
     </LinearLayout>
 
-    <!-- Linha 2: player, alinhado ao lado da lateral -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal">
-
-        <View
-            android:layout_width="72dp"
-            android:layout_height="1dp" />
-
-        <LinearLayout
-            android:id="@+id/playerCard"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/playerLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="PLAYER"
-                    android:textColor="@color/grey"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/playerTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Nada tocando"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/playerArtist"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/grey"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <ImageView
-                android:id="@+id/playerPrev"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Anterior"
-                android:padding="6dp"
-                android:src="@drawable/ic_prev" />
-
-            <ImageView
-                android:id="@+id/playerPlay"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:contentDescription="Tocar ou pausar"
-                android:src="@drawable/ic_pause_circle" />
-
-            <ImageView
-                android:id="@+id/playerNext"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Próxima"
-                android:padding="6dp"
-                android:src="@drawable/ic_next" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Linha 3: rodape -->
+    <!-- Rodape: volume, apagar tela, cameras, ajustes, apps -->
     <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:layout_marginTop="6dp"
+        android:layout_height="78dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/bg_outline_pill"
         android:gravity="center_vertical"
         android:orientation="horizontal" />
