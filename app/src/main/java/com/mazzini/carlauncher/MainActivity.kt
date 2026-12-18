@@ -105,12 +105,30 @@ class MainActivity : Activity() {
         speedView = findViewById(R.id.speedView)
         bottomBar = findViewById(R.id.bottomBar)
         bindMedia()
+        hideSystemBars()
 
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
         } else {
             startGps()
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    /** Esconde a barra do sistema (topo e navegacao) enquanto o launcher esta na tela. */
+    private fun hideSystemBars() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        )
     }
 
     override fun onResume() {
@@ -274,7 +292,7 @@ class MainActivity : Activity() {
             "action" -> when (item.target) {
                 "screen_off" -> lockScreen()
                 "all_apps" -> startActivity(Intent(this, AllAppsActivity::class.java))
-                "launcher_settings" -> startActivity(Intent(this, SettingsActivity::class.java))
+                "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
             "volume_minus" -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
@@ -297,7 +315,7 @@ class MainActivity : Activity() {
         val loc = Locale("pt", "BR")
         clockText.text = SimpleDateFormat("HH:mm", loc).format(now)
         dateText.text = SimpleDateFormat("EEE, dd MMM", loc).format(now)
-        greetingText.text = "${greeting()}, ${cfg.driver}"
+        greetingText.text = if (cfg.driver.isBlank()) greeting() else "${greeting()}, ${cfg.driver}"
     }
 
     private fun greeting(): String {

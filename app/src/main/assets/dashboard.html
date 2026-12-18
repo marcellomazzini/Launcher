@@ -198,7 +198,7 @@ function renderItems(){
           ` : ''}
         </div>
         <div class="col">
-          ${!sys && g === 'side' ? `<label class="chk"><input type="checkbox" data-f="visible" ${it.visible?'checked':''}> mostrar</label>` : ''}
+          ${!sys ? `<label class="chk"><input type="checkbox" data-f="visible" ${it.visible?'checked':''}> mostrar</label>` : ''}
           ${movable ? `<button class="ghost" data-mv="-1">▲</button><button class="ghost" data-mv="1">▼</button>` : ''}
         </div>`;
 
