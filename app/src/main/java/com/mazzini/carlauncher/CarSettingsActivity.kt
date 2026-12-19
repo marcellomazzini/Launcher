@@ -117,7 +117,7 @@ class CarSettingsActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
         }
         actions.addView(smallButton("Ícone: ${iconLabel(item)}") { pickIcon(item) }, weighted())
-        if (item.type == "app") {
+        if (item.type == "app" || item.id == "screen_off") {
             actions.addView(smallButton("App: ${appLabel(item)}") { pickApp(item) }, weighted())
         }
         if (movable) {

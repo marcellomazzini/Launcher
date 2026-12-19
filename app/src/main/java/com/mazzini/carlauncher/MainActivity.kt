@@ -244,7 +244,7 @@ class MainActivity : Activity() {
         iv.contentDescription = item.label
         iv.setPadding(pad, pad, pad, pad)
         iv.setOnClickListener { onItemClick(item) }
-        if (item.type == "app") {
+        if (item.type == "app" || item.id == "screen_off") {
             iv.setOnLongClickListener {
                 startActivity(Intent(this, AppPickerActivity::class.java).putExtra("slot", item.id))
                 true
@@ -290,8 +290,8 @@ class MainActivity : Activity() {
                 }
             }
             "action" -> when (item.target) {
-                // Desativado: nesta central o bloqueio desliga o aparelho (precisa tirar o cabo).
-                "screen_off" -> toast("Apagar tela desativado nesta central")
+                // Sem app escolhido ainda: segure o icone e escolha o atalho "Tela apagada"
+                "screen_off" -> toast("Segure o ícone e escolha o atalho Tela apagada")
                 "all_apps" -> startActivity(Intent(this, AllAppsActivity::class.java))
                 "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
