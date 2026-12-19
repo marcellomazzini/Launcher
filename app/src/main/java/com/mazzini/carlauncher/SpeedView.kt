@@ -13,15 +13,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Velocimetro estilo painel digital: arco de 270 graus com marcas, progresso ciano ate a velocidade
- * atual (0 a 200 km/h) e o numero em digitos de 7 segmentos no centro.
+ * Velocimetro estilo painel digital: arco fino de 180 graus com marcas por dentro, digitos de 7
+ * segmentos grandes com a velocidade e KM/H embaixo. Sem sinal de GPS mostra "--".
  */
 class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
     private val d = resources.displayMetrics.density
     private var speed: Int? = null
-    private val maxKmh = 200f
     private val startDeg = 135f   // canto inferior esquerdo
-    private val sweepDeg = 225f   // termina perto das 3 horas, como no modelo
+    private val sweepDeg = 180f   // sobe pela esquerda e termina no canto superior direito, como no modelo
 
     private val cyan = Color.parseColor("#00FFFF")
     private val lineGrey = Color.parseColor("#d0d0d0")
@@ -29,13 +28,13 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     // Contorno fino claro, como o arco do modelo
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3 * d
+        strokeWidth = 2 * d
         strokeCap = Paint.Cap.ROUND
         color = lineGrey
     }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3 * d
+        strokeWidth = 4 * d
         strokeCap = Paint.Cap.ROUND
         color = lineGrey
     }
@@ -45,10 +44,10 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     }
     private val unit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = lineGrey
-        textAlign = Paint.Align.CENTER
+        textAlign = Paint.Align.RIGHT
         typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        letterSpacing = 0.15f
-        textSize = 20 * d
+        letterSpacing = 0.1f
+        textSize = 16 * d
     }
 
     /** null = sem sinal de GPS: mostra "--" e nenhum progresso. */
@@ -62,31 +61,36 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         super.onDraw(c)
         val w = width.toFloat()
         val h = height.toFloat()
-        val cx = w / 2f
+        // O arco ocupa a altura toda (alinhado com a foto do carro) e encosta na borda esquerda (alinhado com o radio)
+        val r = h / 2f - 2 * d
+        val cx = r + 2 * d
         val cy = h / 2f
-        val r = minOf(w / 2f, h / 2f) - 22 * d
         val box = RectF(cx - r, cy - r, cx + r, cy + r)
 
-        // Contorno do arco
+        // Arco fino de contorno
         c.drawArc(box, startDeg, sweepDeg, false, track)
 
-        // Marcas por dentro do arco (11 marcas, 0 a 200 km/h)
+        // 11 marcas por dentro do arco
         for (i in 0..10) {
-            val deg = startDeg + sweepDeg * i / 10f
-            val rad = Math.toRadians(deg.toDouble())
-            val r1 = r - 14 * d
-            val r2 = r - 26 * d
+            val rad = Math.toRadians((startDeg + sweepDeg * i / 10f).toDouble())
+            val r1 = r - 8 * d
+            val r2 = r - 18 * d
             c.drawLine(
                 cx + (r1 * cos(rad)).toFloat(), cy + (r1 * sin(rad)).toFloat(),
                 cx + (r2 * cos(rad)).toFloat(), cy + (r2 * sin(rad)).toFloat(), tick
             )
         }
 
-        // Numero em 7 segmentos no centro
+        // Digitos grandes, um pouco deslocados para a direita (o arco fica a esquerda)
         val text = speed?.toString() ?: "--"
-        val digitH = r * 1.0f
-        drawSevenSeg(c, text, cx, cy - digitH * 0.5f, digitH)
-        c.drawText("km/h", cx, cy + digitH * 0.72f, unit)
+        // Igual ao modelo: digitos grandes um pouco a direita do centro do arco,
+        // e KM/H embaixo, alinhado com a borda direita dos digitos
+        val digitH = r * 0.88f
+        val digitsCx = cx + r * 0.2f
+        val top = cy - digitH / 2f - r * 0.05f
+        drawSevenSeg(c, text, digitsCx, top, digitH)
+        val digitsRight = digitsCx + digitH        // 3 digitos + 2 espacos = 2 x altura
+        c.drawText("KM/H", digitsRight, top + digitH + 16 * d, unit)
     }
 
     /** Desenha o texto com digitos de 7 segmentos centrado em (cx, top), altura H. */

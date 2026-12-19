@@ -5,7 +5,9 @@ import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
@@ -26,6 +28,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -61,7 +64,13 @@ class MainActivity : Activity() {
     private lateinit var speedView: SpeedView
     private lateinit var bottomBar: LinearLayout
     private lateinit var rootLayout: View
+    private lateinit var weatherIcon: ImageView
     private var volLevel: TextView? = null
+
+    /** Atualiza o numero do volume quando ele muda por fora (botoes da central, volume do Android). */
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { updateVolume() }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -111,8 +120,13 @@ class MainActivity : Activity() {
         speedView = findViewById(R.id.speedView)
         bottomBar = findViewById(R.id.bottomBar)
         rootLayout = findViewById(R.id.rootLayout)
+        weatherIcon = findViewById(R.id.weatherIcon)
         bindMedia()
         hideSystemBars()
+        // Toque na tela mostra a barra do sistema por instantes: esconde de novo
+        window.decorView.setOnSystemUiVisibilityChangeListener { flags ->
+            if ((flags and View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) hideSystemBars()
+        }
 
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
@@ -142,6 +156,9 @@ class MainActivity : Activity() {
         super.onResume()
         cfg = LauncherStore.load(this)
         applyConfig()
+        hideSystemBars()
+        registerReceiver(volumeReceiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
+        updateVolume()
         handler.post(tick)
         handler.post(weatherTimer)
         handler.post(mediaTimer)
@@ -149,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        try { unregisterReceiver(volumeReceiver) } catch (e: Exception) { }
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTimer)
         handler.removeCallbacks(mediaTimer)
@@ -158,11 +176,21 @@ class MainActivity : Activity() {
         if (results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) startGps()
     }
 
+    private var gpsStarted = false
+
     private fun startGps() {
+        if (gpsStarted) return
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            // GPS desligado na central: a velocidade fica em "--" ate ligar a localizacao
+            speedView.setSpeed(null)
+            Toast.makeText(this, "Ligue a localização (GPS) da central para ver a velocidade", Toast.LENGTH_LONG).show()
+            return
+        }
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locListener)
-        } catch (e: Exception) {
+            gpsStarted = true
+        } catch (e: SecurityException) {
             speedView.setSpeed(null)
         }
     }
@@ -180,21 +208,27 @@ class MainActivity : Activity() {
     private fun applyLogo() {
         val custom = File(filesDir, "logo.png").takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
+        val logoRemoved = File(filesDir, ConfigServer.LOGO_REMOVED).exists()
         when {
             custom != null -> {
                 logoImage.setImageBitmap(custom)
                 logoImage.visibility = View.VISIBLE
                 logoText.visibility = View.GONE
             }
-            cfg.brand.equals("Jeep", ignoreCase = true) -> {
+            !logoRemoved && cfg.brand.equals("Jeep", ignoreCase = true) -> {
                 logoImage.setImageResource(R.drawable.ic_jeep)
                 logoImage.visibility = View.VISIBLE
                 logoText.visibility = View.GONE
             }
-            else -> {
+            cfg.brand.isNotBlank() -> {
                 logoImage.visibility = View.GONE
                 logoText.text = cfg.brand
                 logoText.visibility = View.VISIBLE
+            }
+            else -> {
+                // Sem logo e sem nome: nada aparece
+                logoImage.visibility = View.GONE
+                logoText.visibility = View.GONE
             }
         }
     }
@@ -218,8 +252,9 @@ class MainActivity : Activity() {
 
     private fun buildBars() {
         sideBar.removeAllViews()
+        sideBar.gravity = Gravity.CENTER_HORIZONTAL
         cfg.side.filter { it.visible }.sortedBy { it.order }.forEach { item ->
-            sideBar.addView(makeIcon(item, 0), LinearLayout.LayoutParams(dp(40), 0, 1f))
+            sideBar.addView(makeIcon(item, dp(4)), LinearLayout.LayoutParams(dp(48), 0, 1f))
         }
 
         topIcons.removeAllViews()
@@ -239,8 +274,10 @@ class MainActivity : Activity() {
                 tv.textSize = 60f
                 tv.typeface = Typeface.DEFAULT_BOLD
                 volLevel = tv
-                // Ocupa o espaco entre os dois botoes de volume, centralizado
-                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                // Numero do volume, bem perto dos dois botoes
+                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                lp.marginStart = dp(10)
+                lp.marginEnd = dp(10)
                 bottomBar.addView(tv, lp)
             } else if (item.highlight) {
                 val lp = LinearLayout.LayoutParams(dp(92), dp(92))
@@ -261,7 +298,15 @@ class MainActivity : Activity() {
         iv.contentDescription = item.label
         iv.setPadding(pad, pad, pad, pad)
         iv.setOnClickListener { onItemClick(item) }
-        if (item.type == "app" || item.id == "screen_off") {
+        // Toque: pequeno zoom para mostrar que o icone foi apertado
+        iv.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+            }
+            false
+        }
+        if (item.type == "app" || item.type == "dial" || item.id == "screen_off") {
             iv.setOnLongClickListener {
                 startActivity(Intent(this, AppPickerActivity::class.java).putExtra("slot", item.id))
                 true
@@ -326,10 +371,8 @@ class MainActivity : Activity() {
     /** Ajusta o volume de midia em passos (cerca de 15 niveis), gravando o nivel direto. */
     private fun changeVolume(dir: Int) {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val step = maxOf(1, max / 15)
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        val next = (cur + dir * step).coerceIn(0, max)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, AudioManager.FLAG_SHOW_UI)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, (cur + dir).coerceIn(0, max), AudioManager.FLAG_SHOW_UI)
     }
 
     private fun updateVolume() {
@@ -341,7 +384,9 @@ class MainActivity : Activity() {
         val now = Date()
         val loc = Locale("pt", "BR")
         clockText.text = SimpleDateFormat("HH:mm", loc).format(now)
-        dateText.text = SimpleDateFormat("EEE, dd MMM", loc).format(now)
+        val weekday = SimpleDateFormat("EEEE", loc).format(now).replaceFirstChar { c -> c.uppercaseChar() }
+        val month = SimpleDateFormat("MMMM", loc).format(now).replaceFirstChar { c -> c.uppercaseChar() }
+        dateText.text = "$weekday, ${SimpleDateFormat("d", loc).format(now)} de $month"
         greetingText.text = if (cfg.driver.isBlank()) greeting() else "${greeting()}, ${cfg.driver}"
     }
 
@@ -384,8 +429,15 @@ class MainActivity : Activity() {
         }
         weatherTemp.text = "${w.temp}°C"
         weatherLabel.text = w.label
+        weatherIcon.setImageResource(weatherIconRes(w.label))
         weatherRange.text = "Máx ${w.max}° · Mín ${w.min}°"
         weatherBox.visibility = View.VISIBLE
+    }
+
+    private fun weatherIconRes(label: String): Int = when (label) {
+        "Ensolarado", "Quase limpo" -> R.drawable.ic_sun
+        "Chuva", "Pancadas de chuva", "Tempestade" -> R.drawable.ic_rain
+        else -> R.drawable.ic_cloud
     }
 
     // ---------- Tela ----------

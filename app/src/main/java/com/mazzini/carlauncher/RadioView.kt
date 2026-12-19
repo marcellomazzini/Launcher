@@ -80,7 +80,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     }
     private val name = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textAlign = Paint.Align.LEFT
+        textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
         textSize = 18 * d
     }
@@ -173,7 +173,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         val labelLineH = labelFm.bottom - labelFm.top
         val nameBase = pad + labelLineH - nameFm.top
         c.drawText("RÁDIO FM", 18 * d, labelBase, label)
-        c.drawText(stationName, 18 * d, nameBase, name)
+        c.drawText(stationName, width / 2f, nameBase, name)
 
         // Frequencia grande + FM lado a lado, centralizados no widget
         val text = String.format("%.1f", frequency).replace('.', ',')

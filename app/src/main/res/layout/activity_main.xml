@@ -50,17 +50,22 @@
             android:textSize="38sp"
             android:textStyle="bold" />
 
-        <View
-            android:layout_width="1dp"
-            android:layout_height="34dp"
+        <!-- Saudacao: entre o relogio e o dia da semana, em negrito -->
+        <TextView
+            android:id="@+id/greetingText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:background="@color/grey" />
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/dateText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:textColor="@color/white"
             android:textSize="16sp" />
 
@@ -73,6 +78,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/weatherIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="Clima" />
 
             <TextView
                 android:id="@+id/weatherTemp"
@@ -99,17 +111,10 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/greetingText"
+        <View
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:gravity="end"
-            android:maxLines="1"
-            android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <!-- Atalhos do topo: Wi-Fi, Bluetooth, Ajustes -->
         <LinearLayout
@@ -149,8 +154,7 @@
             <com.mazzini.carlauncher.SpeedView
                 android:id="@+id/speedView"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_height="184dp" />
 
             <com.mazzini.carlauncher.RadioView
                 android:id="@+id/radioView"
@@ -170,8 +174,7 @@
             <ImageView
                 android:id="@+id/carImage"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_height="184dp"
                 android:contentDescription="Carro"
                 android:scaleType="fitCenter" />
 

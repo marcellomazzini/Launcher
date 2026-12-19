@@ -39,20 +39,20 @@ object LauncherStore {
     val DEFAULT_ICONS: Map<String, String> = mapOf(
         "wifi" to "ic_wifi",
         "bluetooth" to "ic_bt",
-        "launcher_settings" to "ic_gear",
+        "launcher_settings" to "ic_ajustar",
         "radio" to "ic_radio",
         "gps" to "ic_nav",
-        "music" to "ic_music",
+        "music" to "ic_music_btn",
         "video" to "ic_video",
         "tv" to "ic_tv",
         "phone" to "ic_phone",
         "carplay" to "ic_carplay",
         "vol_minus" to "ic_vol_minus",
         "vol_plus" to "ic_vol_plus",
-        "screen_off" to "ic_bulb",
+        "screen_off" to "ic_screen_off",
         "cam_front" to "ic_cam_front",
         "cam_rear" to "ic_cam_rear",
-        "airplay" to "ic_globe",
+        "airplay" to "ic_airplay",
         "files" to "ic_folder",
         "settings" to "ic_gear",
         "all_apps" to "ic_apps"
@@ -66,21 +66,21 @@ object LauncherStore {
         ),
         side = mutableListOf(
             Item("radio", "Rádio FM", "app", order = 1),
-            Item("gps", "GPS", "app", "app.organicmaps", order = 2),
-            Item("music", "Música", "app", order = 3),
-            Item("video", "Vídeo", "app", order = 4),
-            Item("tv", "TV", "app", order = 5),
-            Item("phone", "Telefone", "dial", order = 6),
-            Item("carplay", "CarPlay", "app", order = 7)
+            Item("music", "Música", "app", order = 2),
+            Item("video", "Vídeo", "app", order = 3),
+            Item("tv", "TV", "app", order = 4),
+            Item("phone", "Telefone", "dial", order = 5),
+            Item("gps", "Navegação", "app", "app.organicmaps", order = 6)
         ),
         bottom = mutableListOf(
             Item("vol_minus", "Volume -", "volume_minus", order = 1, highlight = true),
             Item("volume_level", "Volume", "volume_level", order = 2),
             Item("vol_plus", "Volume +", "volume_plus", order = 3, highlight = true),
             Item("screen_off", "Apagar tela", "action", "screen_off", order = 4),
-            Item("cam_front", "Câmera frontal / 360", "app", "com.autochips.backcarapp", order = 5),
+            Item("carplay", "CarPlay", "app", order = 5),
+            Item("cam_front", "Câmera frontal / 360", "app", "com.autochips.backcarapp", order = 6),
             Item("airplay", "AirPlay", "app", order = 7),
-            Item("files", "Files", "app", order = 8),
+            Item("files", "Arquivos", "app", order = 8),
             Item("settings", "Configurações", "setting", "android.settings.SETTINGS", order = 9),
             Item("all_apps", "Ver todos os apps", "action", "all_apps", order = 10)
         )
@@ -98,9 +98,28 @@ object LauncherStore {
                 it.bottom.removeAll { b -> b.id == "cam_rear" }
                 // GPS sem app escolhido: usa o Organic Maps (o cartao do mapa abre o mesmo app)
                 it.side.find { s -> s.id == "gps" && s.target.isNullOrEmpty() }?.target = "app.organicmaps"
+                migrate(it)
             }
         } catch (e: Exception) {
             defaults()
+        }
+    }
+
+    /** Ajustes de versoes anteriores: CarPlay sai da lateral (vai para o rodape), nomes novos e mapas por ultimo. */
+    private fun migrate(c: LauncherConfig) {
+        val oldCarplay = c.side.find { sd -> sd.id == "carplay" }
+        if (oldCarplay != null) {
+            c.side.remove(oldCarplay)
+            val bottomCarplay = c.bottom.find { b -> b.id == "carplay" }
+            if (bottomCarplay != null && !oldCarplay.target.isNullOrEmpty() && bottomCarplay.target.isNullOrEmpty()) {
+                bottomCarplay.target = oldCarplay.target
+            }
+        }
+        c.bottom.find { b -> b.id == "files" && b.label == "Files" }?.label = "Arquivos"
+        c.side.find { sd -> sd.id == "gps" && sd.label == "GPS" }?.label = "Navegação"
+        val gps = c.side.find { sd -> sd.id == "gps" }
+        if (gps != null) {
+            gps.order = (c.side.filter { sd -> sd.id != "gps" }.maxOfOrNull { sd -> sd.order } ?: 0) + 1
         }
     }
 

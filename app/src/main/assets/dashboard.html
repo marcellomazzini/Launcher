@@ -33,7 +33,10 @@
     background:#000;color:var(--text);border:1px solid #3a3a3a;border-radius:10px;font-size:17px;font-family:inherit
   }
   input[type=text]::placeholder{color:#7a7a7a}
-  input[type=file]{font-size:15px;color:var(--muted);margin-top:8px;max-width:100%}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  .filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;background:transparent;color:var(--text);border:1px solid #4a4a4a;font-weight:600;cursor:pointer;width:fit-content;margin-top:8px}
+  .filebtn:hover{background:#1c1c1c}
+  input[type=file]:focus-visible ~ .filebtn{outline:3px solid #4FC3F7;outline-offset:2px}
   .btn{
     display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:10px 16px;
     background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit;
@@ -87,7 +90,7 @@
   <div class="pic">
     <img id="logoPrev" alt="Prévia do logotipo atual">
     <div class="grow">
-      <label for="logoFile">Enviar nova imagem</label>
+      <label class="filebtn" for="logoFile">Escolher imagem</label>
       <input type="file" accept="image/*" id="logoFile">
       <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
     </div>
@@ -100,7 +103,7 @@
   <div class="pic">
     <img id="carPrev" alt="Prévia da foto do carro atual">
     <div class="grow">
-      <label for="carFile">Enviar nova foto</label>
+      <label class="filebtn" for="carFile">Escolher foto</label>
       <input type="file" accept="image/*" id="carFile">
       <button class="btn ghost" id="carReset" type="button">Voltar ao padrão</button>
     </div>
@@ -113,7 +116,7 @@
   <div class="pic">
     <img id="wallPrev" alt="Prévia do papel de parede atual">
     <div class="grow">
-      <label for="wallFile">Enviar nova imagem</label>
+      <label class="filebtn" for="wallFile">Escolher imagem</label>
       <input type="file" accept="image/*" id="wallFile">
       <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
     </div>
@@ -123,19 +126,19 @@
 
 <section aria-labelledby="h-top">
   <h2 id="h-top">Topo</h2>
-  <p class="hint">Atalhos fixos: o destino não muda. Você pode trocar o nome e o ícone.</p>
+  <p class="hint">Você pode trocar o nome, o ícone e a ordem. O destino de Wi-Fi e Bluetooth não muda.</p>
   <div id="top"></div>
 </section>
 
 <section aria-labelledby="h-side">
-  <h2 id="h-side">Lateral (apps)</h2>
+  <h2 id="h-side">Aplicativos</h2>
   <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
   <div id="side"></div>
 </section>
 
 <section aria-labelledby="h-bottom">
   <h2 id="h-bottom">Rodapé</h2>
-  <p class="hint">Apagar tela e câmeras: nome, ordem e ícone. Volume e Ajustes Android: só nome e ícone.</p>
+  <p class="hint">Volume: só nome e ícone. Os outros itens: nome, ordem e ícone.</p>
   <div id="bottom"></div>
 </section>
 
@@ -148,6 +151,7 @@ let lib = [];
 let timer = null;
 
 const SYS = ['wifi','bluetooth','launcher_settings','vol_minus','volume_level','vol_plus','settings','all_apps'];
+const VOLUME_IDS = ['vol_minus','volume_level','vol_plus'];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -236,7 +240,7 @@ function save(){
     cfg.brand = $('brand').value;
     cfg.city = $('city').value;
     try{
-      cfg = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
+      await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
       msg('Salvo');
     }catch(e){
       msg(e.message, true);
@@ -249,6 +253,7 @@ async function upload(kind, id, file){
   const q = '/api/upload?kind=' + kind + (id ? '&id=' + encodeURIComponent(id) : '');
   try{
     await api(q, {method:'POST', body: file});
+    cfg = await api('/api/config');
     msg('Imagem atualizada');
     refreshImgs(); renderItems();
   }catch(e){ msg(e.message, true); }
@@ -258,6 +263,7 @@ async function reset(kind, id){
   const q = '/api/reset?kind=' + kind + (id ? '&id=' + encodeURIComponent(id) : '');
   try{
     await api(q, {method:'POST'});
+    cfg = await api('/api/config');
     msg('Padrão restaurado');
     refreshImgs(); renderItems();
   }catch(e){ msg(e.message, true); }
@@ -270,7 +276,7 @@ function renderItems(){
     items.forEach((it, i) => {
       const sys = SYS.includes(it.id);
       const hasIcon = it.id !== 'volume_level';
-      const movable = !sys;
+      const movable = !VOLUME_IDS.includes(it.id);
       const src = it.icon === 'custom' ? 'custom' : (it.icon && it.icon.startsWith('lib:') ? 'lib' : 'default');
       const uid = g + '-' + it.id;
       const r = document.createElement('div');
@@ -293,7 +299,7 @@ function renderItems(){
             </select>
             ${src === 'lib' ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
               `<button type="button" data-lib="${n}" aria-pressed="${it.icon === 'lib:'+n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
-            ${src === 'custom' ? `<label for="u-${uid}">Enviar imagem do ícone</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
+            ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
           ` : ''}
         </div>
         <div class="col">
@@ -328,11 +334,10 @@ function renderItems(){
 
       r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => {
         const dir = parseInt(b.dataset.mv, 10);
-        let j = i + dir;
-        while(j >= 0 && j < items.length && SYS.includes(items[j].id)) j += dir;
+        const j = i + dir;
         if(j < 0 || j >= items.length) return;
-        items.forEach((x, k) => x.order = k);
-        const t = items[i].order; items[i].order = items[j].order; items[j].order = t;
+        [items[i], items[j]] = [items[j], items[i]];
+        items.forEach((x, k) => x.order = k + 1);
         save(); renderItems();
       }));
 

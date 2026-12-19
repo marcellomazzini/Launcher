@@ -35,11 +35,14 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         private const val MAX_BODY = 8 * 1024 * 1024
         private val ID_RE = Regex("^[a-z_]{1,40}$")
         const val WALLPAPER_FILE = "wallpaper.jpg"
+        /** Marca que o logo foi removido pelo painel: a tela mostra o nome escrito, sem o logo padrao. */
+        const val LOGO_REMOVED = "logo_removed"
 
         /** Icones de biblioteca (PNG embutidos no app). */
         val LIBRARY = listOf(
             "ic_apps", "ic_brush", "ic_cam_front", "ic_cam_rear", "ic_carplay", "ic_carplay_top",
-            "ic_folder", "ic_gear", "ic_globe", "ic_jeep", "ic_phone", "ic_spotify", "ic_video"
+            "ic_folder", "ic_gear", "ic_globe", "ic_jeep", "ic_phone", "ic_spotify", "ic_video",
+            "ic_ajustar", "ic_airplay", "ic_wifi", "ic_music_btn", "ic_volume", "ic_screen_off"
         )
 
         /** IPv4 da central na rede atual (Wi-Fi de casa ou ponto de acesso da central). */
@@ -223,6 +226,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         if (result !== bmp) bmp.recycle()
         result.recycle()
         if (kind == "icon") setItemIcon(params["id"] ?: "", "custom")
+        if (kind == "logo") File(ctx.filesDir, LOGO_REMOVED).delete()
         onChange?.invoke()
         send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
     }
@@ -231,6 +235,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val target = targetFile(params) ?: return sendJsonError(out, 400, "Destino inválido")
         target.delete()
         if (params["kind"] == "icon") setItemIcon(params["id"] ?: "", "default")
+        if (params["kind"] == "logo") File(ctx.filesDir, LOGO_REMOVED).createNewFile()
         onChange?.invoke()
         send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
     }

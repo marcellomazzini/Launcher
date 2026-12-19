@@ -12,10 +12,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-fun loadLaunchableApps(ctx: Context): List<ResolveInfo> {
+/** Apps com icone de abrir. O proprio launcher so aparece quando includeSelf for true (lista Ver todos os apps). */
+fun loadLaunchableApps(ctx: Context, includeSelf: Boolean = false): List<ResolveInfo> {
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return ctx.packageManager.queryIntentActivities(intent, 0)
-        .filter { it.activityInfo.packageName != ctx.packageName }
+        .filter { includeSelf || it.activityInfo.packageName != ctx.packageName }
         .sortedBy { it.loadLabel(ctx.packageManager).toString().lowercase() }
 }
 
