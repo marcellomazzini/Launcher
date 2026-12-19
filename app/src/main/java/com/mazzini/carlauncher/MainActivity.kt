@@ -23,11 +23,14 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -57,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var carImage: ImageView
     private lateinit var speedView: SpeedView
     private lateinit var bottomBar: LinearLayout
+    private lateinit var rootLayout: View
     private var volLevel: TextView? = null
 
     private val tick = object : Runnable {
@@ -106,6 +110,7 @@ class MainActivity : Activity() {
         carImage = findViewById(R.id.carImage)
         speedView = findViewById(R.id.speedView)
         bottomBar = findViewById(R.id.bottomBar)
+        rootLayout = findViewById(R.id.rootLayout)
         bindMedia()
         hideSystemBars()
 
@@ -165,6 +170,7 @@ class MainActivity : Activity() {
     // ---------- Configuracao aplicada na tela ----------
     private fun applyConfig() {
         applyLogo()
+        applyWallpaper()
         applyCar()
         buildBars()
         updateClock()
@@ -193,6 +199,17 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Papel de parede: foto enviada pelo painel (wallpaper.jpg) ou o padrao do app. */
+    private fun applyWallpaper() {
+        val custom = File(filesDir, ConfigServer.WALLPAPER_FILE).takeIf { it.exists() }
+            ?.let { BitmapFactory.decodeFile(it.path) }
+        rootLayout.background = if (custom != null) {
+            BitmapDrawable(resources, custom)
+        } else {
+            getDrawable(R.drawable.wallpaper_default)
+        }
+    }
+
     private fun applyCar() {
         val custom = File(filesDir, "car.png").takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
@@ -207,8 +224,8 @@ class MainActivity : Activity() {
 
         topIcons.removeAllViews()
         cfg.top.filter { it.visible }.sortedBy { it.order }.forEach { item ->
-            val lp = LinearLayout.LayoutParams(dp(22), dp(22))
-            lp.marginStart = dp(18)
+            val lp = LinearLayout.LayoutParams(dp(32), dp(32))
+            lp.marginStart = dp(14)
             topIcons.addView(makeIcon(item, 0), lp)
         }
 
@@ -219,17 +236,17 @@ class MainActivity : Activity() {
                 val tv = TextView(this)
                 tv.gravity = Gravity.CENTER
                 tv.setTextColor(0xFFFFFFFF.toInt())
-                tv.textSize = 46f
+                tv.textSize = 60f
                 tv.typeface = Typeface.DEFAULT_BOLD
                 volLevel = tv
                 // Ocupa o espaco entre os dois botoes de volume, centralizado
                 val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 bottomBar.addView(tv, lp)
             } else if (item.highlight) {
-                val lp = LinearLayout.LayoutParams(dp(62), dp(62))
-                lp.marginStart = dp(10)
-                lp.marginEnd = dp(10)
-                bottomBar.addView(makeIcon(item, dp(14)), lp)
+                val lp = LinearLayout.LayoutParams(dp(92), dp(92))
+                lp.marginStart = dp(6)
+                lp.marginEnd = dp(6)
+                bottomBar.addView(makeIcon(item, dp(12)), lp)
             } else {
                 bottomBar.addView(makeIcon(item, 0), LinearLayout.LayoutParams(0, dp(40), 1f))
             }
@@ -388,8 +405,21 @@ class MainActivity : Activity() {
     // ---------- Player e radio (sessoes de midia) ----------
     private lateinit var playerCard: View
     private lateinit var playerLabel: TextView
+    private lateinit var playerPos: TextView
+    private lateinit var playerDur: TextView
+    private lateinit var playerSeek: SeekBar
+    private var seeking = false
+    private val progressTick = object : Runnable {
+        override fun run() {
+            updateProgress()
+            handler.postDelayed(this, 1000)
+        }
+    }
     private lateinit var playerTitle: TextView
     private lateinit var playerArtist: TextView
+    private lateinit var radioView: RadioView
+    private lateinit var playerCover: ImageView
+    private var lastArtUri: String? = null
     private lateinit var playerPrev: ImageView
     private lateinit var playerPlay: ImageView
     private lateinit var playerNext: ImageView
@@ -408,20 +438,115 @@ class MainActivity : Activity() {
         playerLabel = findViewById(R.id.playerLabel)
         playerTitle = findViewById(R.id.playerTitle)
         playerArtist = findViewById(R.id.playerArtist)
+        // Radio: guarda a frequencia; toque no meio abre o app de radio configurado no icone Radio FM
+        radioView = findViewById(R.id.radioView)
+        val radioPrefs = getSharedPreferences("radio", MODE_PRIVATE)
+        radioView.setFrequency(radioPrefs.getFloat("freq", 100.9f))
+        radioView.onFrequencyChanged = { f -> radioPrefs.edit().putFloat("freq", f).apply() }
+        radioView.onOpen = { openRadioApp() }
+
+        // Card de mapa: abre o app do item GPS da lateral
+        val mapCard = findViewById<ImageView>(R.id.mapCard)
+        mapCard.clipToOutline = true
+        mapCard.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) {
+                o.setRoundRect(0, 0, v.width, v.height, dp(16).toFloat())
+            }
+        }
+        mapCard.setOnClickListener {
+            val target = cfg.side.find { it.id == "gps" }?.target
+            if (!AppConfig.launch(this, target)) toast("Segure o ícone GPS e escolha o app de mapas")
+        }
+
+        playerCover = findViewById(R.id.playerCover)
+        // Capa com cantos arredondados
+        playerCover.clipToOutline = true
+        playerCover.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) {
+                o.setRoundRect(0, 0, v.width, v.height, dp(16).toFloat())
+            }
+        }
+        playerPos = findViewById(R.id.playerPos)
+        playerDur = findViewById(R.id.playerDur)
+        playerSeek = findViewById(R.id.playerSeek)
+        playerSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser) playerPos.text = formatMs(progress.toLong())
+            }
+            override fun onStartTrackingTouch(sb: SeekBar) { seeking = true }
+            override fun onStopTrackingTouch(sb: SeekBar) {
+                seeking = false
+                playerSession?.transportControls?.seekTo(sb.progress.toLong())
+            }
+        })
+        handler.post(progressTick)
         playerPrev = findViewById(R.id.playerPrev)
         playerPlay = findViewById(R.id.playerPlay)
         playerNext = findViewById(R.id.playerNext)
 
-        playerPrev.setOnClickListener { playerSession?.transportControls?.skipToPrevious() }
-        playerNext.setOnClickListener { playerSession?.transportControls?.skipToNext() }
+        // Sem sessao direta, manda o comando de midia para o sistema (vale para o app que estiver tocando, inclusive via CarPlay/Bluetooth)
+        playerPrev.setOnClickListener {
+            val s = playerSession
+            if (s != null) s.transportControls.skipToPrevious() else sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+        playerNext.setOnClickListener {
+            val s = playerSession
+            if (s != null) s.transportControls.skipToNext() else sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
         playerPlay.setOnClickListener {
-            val s = playerSession ?: return@setOnClickListener
-            if (s.playbackState?.state == PlaybackState.STATE_PLAYING) s.transportControls.pause()
-            else s.transportControls.play()
+            val s = playerSession
+            if (s == null) {
+                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            } else if (s.playbackState?.state == PlaybackState.STATE_PLAYING) {
+                s.transportControls.pause()
+            } else {
+                s.transportControls.play()
+            }
         }
         playerCard.setOnClickListener {
             if (!mediaAccess) startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+    }
+
+    private fun openRadioApp() {
+        val target = cfg.side.find { it.id == "radio" }?.target
+        if (!AppConfig.launch(this, target)) toast("Segure o ícone Rádio FM e escolha o app do rádio")
+    }
+
+    /** Atualiza a barra de progresso a cada segundo, sem esperar o ciclo de 2 s do player. */
+    private fun updateProgress() {
+        val s = playerSession
+        if (s == null) {
+            playerSeek.max = 1
+            playerSeek.progress = 0
+            playerPos.text = "0:00"
+            playerDur.text = "0:00"
+            return
+        }
+        val pb = s.playbackState
+        val dur = s.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        var pos = pb?.position ?: 0L
+        if (pb?.state == PlaybackState.STATE_PLAYING && pb.lastPositionUpdateTime > 0) {
+            pos += ((SystemClock.elapsedRealtime() - pb.lastPositionUpdateTime) * pb.playbackSpeed).toLong()
+        }
+        if (dur > 0) pos = pos.coerceIn(0L, dur)
+        playerSeek.max = if (dur > 0) dur.toInt() else 1
+        if (!seeking) {
+            playerSeek.progress = pos.toInt()
+            playerPos.text = formatMs(pos)
+        }
+        playerDur.text = formatMs(dur)
+    }
+
+    private fun formatMs(ms: Long): String {
+        val total = ms / 1000
+        return "%d:%02d".format(total / 60, total % 60)
+    }
+
+    /** Envia tecla de midia pelo AudioManager (nao precisa de permissao extra). */
+    private fun sendMediaKey(code: Int) {
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
     private fun refreshMedia() {
@@ -440,6 +565,8 @@ class MainActivity : Activity() {
 
 
         if (!mediaAccess) {
+            lastArtUri = null
+            playerCover.setImageResource(R.drawable.ic_music)
             playerLabel.text = "PLAYER"
             playerTitle.text = "Ative o acesso às notificações"
             playerArtist.text = "Toque aqui para liberar"
@@ -452,6 +579,35 @@ class MainActivity : Activity() {
         playerArtist.text = pmd?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
         val playing = player?.playbackState?.state == PlaybackState.STATE_PLAYING
         playerPlay.setImageResource(if (playing) R.drawable.ic_pause_circle else R.drawable.ic_play_circle)
+
+        // Capa: bitmap enviado pelo app, ou URI da capa (baixada em segundo plano)
+        val art = pmd?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: pmd?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        val artUri = pmd?.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI) ?: pmd?.getString(MediaMetadata.METADATA_KEY_ART_URI)
+        when {
+            art != null -> { lastArtUri = null; playerCover.setImageBitmap(art) }
+            artUri != null -> loadArtUri(artUri)
+            else -> { lastArtUri = null; playerCover.setImageResource(R.drawable.ic_music) }
+        }
+    }
+
+    private fun loadArtUri(uri: String) {
+        if (uri == lastArtUri) return
+        lastArtUri = uri
+        Thread {
+            val bmp = try {
+                val u = android.net.Uri.parse(uri)
+                if (u.scheme == "content") {
+                    contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } else {
+                    java.net.URL(uri).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                }
+            } catch (e: Exception) {
+                null
+            }
+            handler.post {
+                if (lastArtUri == uri && bmp != null) playerCover.setImageBitmap(bmp)
+            }
+        }.start()
     }
 
     private fun appLabel(pkg: String): String = try {

@@ -3,75 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel da launcher</title>
+<meta name="color-scheme" content="dark">
+<title>Painel da central</title>
 <style>
-  body{font-family:-apple-system,system-ui,sans-serif;background:#0b0b0b;color:#eee;margin:0;padding:16px;max-width:720px;margin-left:auto;margin-right:auto}
-  h1{font-size:20px;color:#2f9fd0;margin:4px 0}
-  h2{font-size:16px;margin:28px 0 4px;border-bottom:1px solid #333;padding-bottom:6px}
-  h3{font-size:14px;margin:18px 0 0;color:#2f9fd0}
-  label{display:block;font-size:13px;color:#999;margin-top:10px}
-  input[type=text],select{width:100%;box-sizing:border-box;padding:10px;background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:8px;font-size:16px;margin-top:4px}
-  .row{display:flex;gap:10px;align-items:flex-start;background:#151515;border:1px solid #262626;border-radius:10px;padding:10px;margin-top:8px}
-  .thumb{width:52px;height:52px;object-fit:contain;background:#000;border-radius:8px;flex:none;padding:4px;box-sizing:border-box}
+  :root{
+    --bg:#000;
+    --card:#111;
+    --line:#262626;
+    --text:#f5f5f5;
+    --muted:#b3b3b3;
+    --accent:#4fc3f7;
+    --accent-ink:#00131c;
+    --focus:#ffd54f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{background:var(--bg);color:var(--text)}
+  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4;margin:0;padding:20px 16px 96px;max-width:680px;margin-inline:auto}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  header{margin-bottom:8px}
+  h1{font-size:26px;font-weight:600;margin:0 0 4px;letter-spacing:.2px}
+  .lead{color:var(--muted);font-size:15px;margin:0}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:16px}
+  h2{font-size:18px;font-weight:600;margin:0 0 4px}
+  .hint{color:var(--muted);font-size:14px;margin:2px 0 12px}
+  label{display:block;font-size:15px;color:var(--muted);margin-top:12px}
+  input[type=text],select{
+    width:100%;min-height:48px;margin-top:6px;padding:10px 12px;
+    background:#000;color:var(--text);border:1px solid #3a3a3a;border-radius:10px;font-size:17px;font-family:inherit
+  }
+  input[type=text]::placeholder{color:#7a7a7a}
+  input[type=file]{font-size:15px;color:var(--muted);margin-top:8px;max-width:100%}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit;
+    margin-top:10px;cursor:pointer
+  }
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid #4a4a4a}
+  .btn.icon{min-width:48px;padding:0 12px}
+  .row{display:flex;gap:14px;align-items:flex-start;background:#0a0a0a;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+  .thumb{width:56px;height:56px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:12px;padding:6px;flex:none}
   .grow{flex:1;min-width:0}
-  .grow input[type=text]{margin-top:0}
-  .col{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
-  .chk{margin:0;color:#ccc;display:flex;align-items:center;gap:4px}
-  .pic{display:flex;gap:12px;align-items:center;margin-top:8px}
-  .pic img{width:140px;height:90px;object-fit:contain;background:#000;border-radius:8px;flex:none}
-  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin-top:8px}
-  .libgrid img{width:56px;height:56px;object-fit:contain;background:#000;border-radius:8px;padding:6px;box-sizing:border-box;border:2px solid transparent;cursor:pointer}
-  .libgrid img.sel{border-color:#2f9fd0}
-  button{background:#1d7fa3;color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:6px}
-  button.ghost{background:#2a2a2a}
-  input[type=file]{font-size:13px;color:#bbb;margin-top:6px;max-width:100%}
-  .small{font-size:12px;color:#888;margin-top:4px}
-  .msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;display:none}
+  .grow input[type=text],.grow select{margin-top:4px}
+  .col{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none}
+  .col .btn{margin-top:0}
+  .chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:15px;min-height:48px}
+  .chk input{width:22px;height:22px;accent-color:var(--accent)}
+  .pic{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .pic img{width:150px;height:96px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:12px}
+  .pic .grow{min-width:180px}
+  #wallPrev{object-fit:cover}
+  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
+  .libgrid button{padding:0;margin:0;min-height:64px;background:#000;border:2px solid #2a2a2a;border-radius:12px;cursor:pointer}
+  .libgrid button[aria-pressed=true]{border-color:var(--accent)}
+  .libgrid img{width:100%;height:64px;object-fit:contain;padding:8px;display:block}
+  .small{font-size:14px;color:var(--muted);margin:6px 0 0}
+  .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1c1c;color:var(--text);
+       border:1px solid #3a3a3a;padding:12px 18px;border-radius:24px;font-size:16px;display:none;max-width:90vw;text-align:center}
+  .msg.show{display:block}
+  .msg.err{border-color:#ff8a80}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<h1>Painel da launcher</h1>
-<p class="small">As alterações são salvas automaticamente. Para ver na central, volte à tela inicial dela.</p>
+<header>
+  <h1>Painel da central</h1>
+  <p class="lead">As alterações são salvas sozinhas. Depois, volte à tela inicial da central para ver.</p>
+</header>
 
-<h2>Motorista, marca e clima</h2>
-<label>Nome do motorista<input type="text" id="driver"></label>
-<label>Nome da marca (usado se não houver logotipo)<input type="text" id="brand"></label>
-<label>Cidade (para o clima)<input type="text" id="city" placeholder="Ex.: Guarujá, SP"></label>
-<p class="small">Sem internet o clima fica oculto na tela inicial.</p>
+<section aria-labelledby="h-motorista">
+  <h2 id="h-motorista">Motorista, marca e clima</h2>
+  <label for="driver">Nome do motorista</label>
+  <input type="text" id="driver" autocomplete="off">
+  <label for="brand">Nome da marca (aparece se não houver logotipo)</label>
+  <input type="text" id="brand" autocomplete="off">
+  <label for="city">Cidade (para o clima)</label>
+  <input type="text" id="city" placeholder="Ex.: Guarujá, SP" autocomplete="off">
+  <p class="small">Sem internet, o clima fica oculto na tela inicial.</p>
+</section>
 
-<h2>Logotipo da marca</h2>
-<div class="pic">
-  <img id="logoPrev" alt="">
-  <div class="grow">
-    <input type="file" accept="image/*" id="logoFile">
-    <div><button class="ghost" id="logoReset">Voltar ao padrão</button></div>
+<section aria-labelledby="h-logo">
+  <h2 id="h-logo">Logotipo da marca</h2>
+  <div class="pic">
+    <img id="logoPrev" alt="Prévia do logotipo atual">
+    <div class="grow">
+      <label for="logoFile">Enviar nova imagem</label>
+      <input type="file" accept="image/*" id="logoFile">
+      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
+    </div>
   </div>
-</div>
-<p class="small">A imagem enviada vira PNG com fundo transparente automaticamente.</p>
+  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
+</section>
 
-<h2>Foto do carro</h2>
-<div class="pic">
-  <img id="carPrev" alt="">
-  <div class="grow">
-    <input type="file" accept="image/*" id="carFile">
-    <div><button class="ghost" id="carReset">Voltar ao padrão</button></div>
+<section aria-labelledby="h-car">
+  <h2 id="h-car">Foto do carro</h2>
+  <div class="pic">
+    <img id="carPrev" alt="Prévia da foto do carro atual">
+    <div class="grow">
+      <label for="carFile">Enviar nova foto</label>
+      <input type="file" accept="image/*" id="carFile">
+      <button class="btn ghost" id="carReset" type="button">Voltar ao padrão</button>
+    </div>
   </div>
-</div>
-<p class="small">Vira PNG com fundo transparente. Funciona melhor com foto de fundo branco ou de cor única: carro preto em fundo preto não separa bem.</p>
+  <p class="small">Fundo branco ou de cor única separa melhor. Carro preto em fundo preto não recorta bem.</p>
+</section>
 
-<h2>Topo</h2>
-<p class="small">Atalhos fixos: o link não muda. Você pode mudar o nome e o ícone.</p>
-<div id="top"></div>
+<section aria-labelledby="h-wall">
+  <h2 id="h-wall">Papel de parede</h2>
+  <div class="pic">
+    <img id="wallPrev" alt="Prévia do papel de parede atual">
+    <div class="grow">
+      <label for="wallFile">Enviar nova imagem</label>
+      <input type="file" accept="image/*" id="wallFile">
+      <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
+    </div>
+  </div>
+  <p class="small">A imagem é recortada e reduzida para a tela (1024×600) antes do envio, para ficar leve. Sem foto enviada, usa o fundo roxo padrão.</p>
+</section>
 
-<h2>Lateral (apps)</h2>
-<p class="small">Escolha o app, o nome, o ícone (padrão, biblioteca ou enviado), a ordem e se aparece.</p>
-<div id="side"></div>
+<section aria-labelledby="h-top">
+  <h2 id="h-top">Topo</h2>
+  <p class="hint">Atalhos fixos: o destino não muda. Você pode trocar o nome e o ícone.</p>
+  <div id="top"></div>
+</section>
 
-<h2>Rodapé</h2>
-<p class="small">Apagar tela e câmeras: nome, ordem e ícone. Volume e Ajustes Android: só nome e ícone.</p>
-<div id="bottom"></div>
+<section aria-labelledby="h-side">
+  <h2 id="h-side">Lateral (apps)</h2>
+  <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
+  <div id="side"></div>
+</section>
 
-<div class="msg" id="msg"></div>
+<section aria-labelledby="h-bottom">
+  <h2 id="h-bottom">Rodapé</h2>
+  <p class="hint">Apagar tela e câmeras: nome, ordem e ícone. Volume e Ajustes Android: só nome e ícone.</p>
+  <div id="bottom"></div>
+</section>
+
+<div class="msg" id="msg" role="status" aria-live="polite"></div>
 
 <script>
 let cfg = null;
@@ -84,15 +152,16 @@ const SYS = ['wifi','bluetooth','launcher_settings','vol_minus','volume_level','
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-function msg(t){
-  const m = $('msg'); m.textContent = t; m.style.display = 'block';
-  clearTimeout(msg.t); msg.t = setTimeout(()=>m.style.display='none', 1800);
+function msg(t, isErr){
+  const m = $('msg'); m.textContent = t; m.classList.add('show');
+  m.classList.toggle('err', !!isErr);
+  clearTimeout(msg.t); msg.t = setTimeout(()=>m.classList.remove('show'), 2200);
 }
 
 async function api(url, opts){
   const r = await fetch(url, opts);
   const j = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error || 'Erro');
+  if(!r.ok) throw new Error(j.error || 'Erro ao salvar');
   return j;
 }
 
@@ -103,8 +172,36 @@ function refreshImgs(){
   cp.onerror = () => { cp.style.display = 'none'; };
   lp.onload = () => { lp.style.display = ''; };
   cp.onload = () => { cp.style.display = ''; };
+  const wp = $('wallPrev');
+  wp.onerror = () => { wp.style.display = 'none'; };
+  wp.onload = () => { wp.style.display = ''; };
   lp.src = '/img/logo?t=' + t;
   cp.src = '/img/car?t=' + t;
+  wp.src = '/img/wallpaper?t=' + t;
+}
+
+// Reduz a imagem para a resolucao da tela, cortando as bordas para preencher (JPEG leve)
+const SCREEN_W = 1024, SCREEN_H = 600;
+async function toScreenJpeg(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((ok, fail) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => fail(new Error('Não consegui abrir esta imagem. Use JPG, PNG ou WebP.'));
+      i.src = url;
+    });
+    const scale = Math.max(SCREEN_W / img.naturalWidth, SCREEN_H / img.naturalHeight);
+    const sw = SCREEN_W / scale, sh = SCREEN_H / scale;
+    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
+    const c = document.createElement('canvas');
+    c.width = SCREEN_W; c.height = SCREEN_H;
+    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, SCREEN_W, SCREEN_H);
+    return await new Promise((ok, fail) => c.toBlob(
+      b => b ? ok(b) : fail(new Error('Falha ao converter a imagem')), 'image/jpeg', 0.85));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function thumbSrc(it){
@@ -115,7 +212,7 @@ function thumbSrc(it){
 }
 
 function appOptions(current){
-  let h = '<option value="">— escolha um app —</option>';
+  let h = '<option value="">Escolha um app</option>';
   let found = false;
   for(const a of apps){
     const sel = !!current && (a.component === current || (!current.includes('/') && a.component.startsWith(current + '/')));
@@ -129,8 +226,7 @@ function appOptions(current){
 }
 
 const CAM_NOTE = {
-  cam_front: 'Saída de vídeo: escolha o app da câmera frontal (CFrontal).',
-  cam_rear: 'CANBUS: o app da câmera de ré já vem selecionado (backcarapp). Só troque se o seu for outro.'
+  cam_front: 'Saída de vídeo: escolha o app da câmera frontal.',
 };
 
 function save(){
@@ -143,7 +239,7 @@ function save(){
       cfg = await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
       msg('Salvo');
     }catch(e){
-      msg(e.message);
+      msg(e.message, true);
     }
   }, 600);
 }
@@ -155,7 +251,7 @@ async function upload(kind, id, file){
     await api(q, {method:'POST', body: file});
     msg('Imagem atualizada');
     refreshImgs(); renderItems();
-  }catch(e){ msg(e.message); }
+  }catch(e){ msg(e.message, true); }
 }
 
 async function reset(kind, id){
@@ -164,7 +260,7 @@ async function reset(kind, id){
     await api(q, {method:'POST'});
     msg('Padrão restaurado');
     refreshImgs(); renderItems();
-  }catch(e){ msg(e.message); }
+  }catch(e){ msg(e.message, true); }
 }
 
 function renderItems(){
@@ -176,30 +272,34 @@ function renderItems(){
       const hasIcon = it.id !== 'volume_level';
       const movable = !sys;
       const src = it.icon === 'custom' ? 'custom' : (it.icon && it.icon.startsWith('lib:') ? 'lib' : 'default');
+      const uid = g + '-' + it.id;
       const r = document.createElement('div');
       r.className = 'row';
       r.innerHTML = `
         ${hasIcon ? `<img class="thumb" src="${thumbSrc(it)}" alt="" onerror="this.style.display='none'">` : ''}
         <div class="grow">
-          <input type="text" data-f="label" value="${esc(it.label)}">
-          ${it.type === 'app' && !sys ? `<select data-f="target">${appOptions(it.target)}</select>` : ''}
+          <label for="n-${uid}">Nome</label>
+          <input type="text" id="n-${uid}" data-f="label" value="${esc(it.label)}">
+          ${it.type === 'app' && !sys ? `
+            <label for="a-${uid}">App</label>
+            <select id="a-${uid}" data-f="target">${appOptions(it.target)}</select>` : ''}
           ${CAM_NOTE[it.id] ? `<div class="small">${CAM_NOTE[it.id]}</div>` : ''}
           ${hasIcon ? `
-            <label>Ícone
-              <select data-src>
-                <option value="default" ${src==='default'?'selected':''}>Padrão</option>
-                <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
-                <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
-              </select>
-            </label>
-            ${src === 'lib' ? `<div class="libgrid">${lib.map(n =>
-              `<img src="/img/lib/${n}" data-lib="${n}" class="${it.icon === 'lib:'+n ? 'sel' : ''}" alt="${n}">`).join('')}</div>` : ''}
-            ${src === 'custom' ? `<input type="file" accept="image/*" data-up>` : ''}
+            <label for="s-${uid}">Ícone</label>
+            <select id="s-${uid}" data-src>
+              <option value="default" ${src==='default'?'selected':''}>Padrão</option>
+              <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
+              <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
+            </select>
+            ${src === 'lib' ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
+              `<button type="button" data-lib="${n}" aria-pressed="${it.icon === 'lib:'+n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
+            ${src === 'custom' ? `<label for="u-${uid}">Enviar imagem do ícone</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
           ` : ''}
         </div>
         <div class="col">
-          ${!sys ? `<label class="chk"><input type="checkbox" data-f="visible" ${it.visible?'checked':''}> mostrar</label>` : ''}
-          ${movable ? `<button class="ghost" data-mv="-1">▲</button><button class="ghost" data-mv="1">▼</button>` : ''}
+          ${!sys ? `<label class="chk"><input type="checkbox" data-f="visible" ${it.visible?'checked':''}> Mostrar</label>` : ''}
+          ${movable ? `<button class="btn ghost icon" type="button" data-mv="-1" aria-label="Mover ${esc(it.label)} para cima">▲</button>
+                       <button class="btn ghost icon" type="button" data-mv="1" aria-label="Mover ${esc(it.label)} para baixo">▼</button>` : ''}
         </div>`;
 
       r.querySelectorAll('[data-f]').forEach(inp => {
@@ -218,8 +318,8 @@ function renderItems(){
         save(); renderItems();
       });
 
-      r.querySelectorAll('[data-lib]').forEach(im => im.addEventListener('click', () => {
-        it.icon = 'lib:' + im.dataset.lib;
+      r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
+        it.icon = 'lib:' + b.dataset.lib;
         save(); renderItems();
       }));
 
@@ -245,6 +345,19 @@ $('logoFile').addEventListener('change', e => upload('logo', null, e.target.file
 $('carFile').addEventListener('change', e => upload('car', null, e.target.files[0]));
 $('logoReset').addEventListener('click', () => reset('logo', null));
 $('carReset').addEventListener('click', () => reset('car', null));
+$('wallFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  try{
+    msg('Ajustando para a tela…');
+    const blob = await toScreenJpeg(f);
+    await api('/api/upload?kind=wallpaper', {method:'POST', body: blob});
+    msg('Papel de parede atualizado');
+    refreshImgs();
+  }catch(err){ msg(err.message, true); }
+  e.target.value = '';
+});
+$('wallReset').addEventListener('click', () => reset('wallpaper', null));
 $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
 $('city').addEventListener('input', save);
@@ -260,7 +373,7 @@ $('city').addEventListener('input', save);
     refreshImgs();
     renderItems();
   }catch(e){
-    msg('Não consegui carregar: ' + e.message);
+    msg('Não consegui carregar: ' + e.message, true);
   }
 })();
 </script>

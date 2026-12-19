@@ -2,6 +2,7 @@
 <!-- Layout no modelo da previa: faixa do topo, lateral, centro (velocimetro + player) e foto do carro.
      Tudo em linhas e colunas, sem posicoes fixas. Ids usados por MainActivity.kt. Tela de referencia: 1024x600 dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/black"
@@ -119,7 +120,7 @@
             android:orientation="horizontal" />
     </LinearLayout>
 
-    <!-- Meio: lateral | centro (velocimetro + player) | foto do carro -->
+    <!-- Meio: lateral | [velocimetro sobre radio] | [foto do carro sobre player] | mapa -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -137,6 +138,7 @@
             android:paddingBottom="18dp"
             android:paddingTop="18dp" />
 
+        <!-- Coluna esquerda: velocimetro em cima, radio embaixo -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -148,94 +150,194 @@
                 android:id="@+id/speedView"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="24dp"
                 android:layout_weight="1" />
 
-            <!-- Player (Spotify, Bluetooth, CarPlay...) -->
-            <LinearLayout
-                android:id="@+id/playerCard"
+            <com.mazzini.carlauncher.RadioView
+                android:id="@+id/radioView"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/playerLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="PLAYER"
-                        android:textColor="@color/grey"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/playerTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Nada tocando"
-                        android:textColor="@color/white"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/playerArtist"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/grey"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/playerPrev"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:contentDescription="Anterior"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_prev" />
-
-                <ImageView
-                    android:id="@+id/playerPlay"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:contentDescription="Tocar ou pausar"
-                    android:src="@drawable/ic_pause_circle" />
-
-                <ImageView
-                    android:id="@+id/playerNext"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:contentDescription="Próxima"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_next" />
-            </LinearLayout>
+                android:layout_height="180dp"
+                android:layout_marginTop="8dp" />
         </LinearLayout>
 
-        <!-- Foto do carro (fundo transparente via PNG) -->
-        <ImageView
-            android:id="@+id/carImage"
-            android:layout_width="290dp"
+        <!-- Coluna central: foto do carro em cima, player embaixo -->
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:adjustViewBounds="true"
-            android:contentDescription="Carro"
-            android:scaleType="fitCenter" />
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/carImage"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:contentDescription="Carro"
+                android:scaleType="fitCenter" />
+
+                    <!-- Player estilo Spotify: capa e musica em cima; progresso e controles ocupam a largura toda do card -->
+                <LinearLayout
+                    android:id="@+id/playerCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="180dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingBottom="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="10dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/playerCover"
+                            android:layout_width="84dp"
+                            android:layout_height="84dp"
+                            android:background="#1a1a1a"
+                            android:contentDescription="Capa da música"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_music" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/playerLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="PLAYER"
+                                android:textColor="@color/grey"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/playerTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Nada tocando"
+                                android:textColor="@color/white"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/playerArtist"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="#b3b3b3"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Progresso: tempo atual | barra | duracao -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/playerPos"
+                            android:layout_width="44dp"
+                            android:layout_height="wrap_content"
+                            android:text="0:00"
+                            android:textColor="#b3b3b3"
+                            android:textSize="13sp" />
+
+                        <SeekBar
+                            android:id="@+id/playerSeek"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="1"
+                            android:progressBackgroundTint="#333333"
+                            android:progressTint="#00E5FF"
+                            android:thumbTint="#00E5FF"
+                            android:contentDescription="Progresso da música" />
+
+                        <TextView
+                            android:id="@+id/playerDur"
+                            android:layout_width="44dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:text="0:00"
+                            android:textColor="#b3b3b3"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- Controles: anterior | play/pausa | proxima, em tres colunas iguais (centro = centro do card) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/playerPrev"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:contentDescription="Anterior"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_prev" />
+
+                        <ImageView
+                            android:id="@+id/playerPlay"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:contentDescription="Tocar ou pausar"
+                            android:padding="2dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_pause_circle" />
+
+                        <ImageView
+                            android:id="@+id/playerNext"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:contentDescription="Próxima"
+                            android:padding="12dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_next" />
+                    </LinearLayout>
+                </LinearLayout>
+        </LinearLayout>
+
+        <!-- Mapa: card vertical que abre o app de mapas (item GPS da lateral) -->
+        <ImageView
+            android:id="@+id/mapCard"
+            android:layout_width="230dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:clickable="true"
+            android:contentDescription="Mapa: abrir app de mapas"
+            android:focusable="true"
+            android:scaleType="centerCrop"
+            android:src="@drawable/map_card" />
     </LinearLayout>
 
     <!-- Rodape: volume, apagar tela, cameras, ajustes, apps -->
     <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
-        android:layout_height="78dp"
+        android:layout_height="100dp"
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_outline_pill"
         android:gravity="center_vertical"

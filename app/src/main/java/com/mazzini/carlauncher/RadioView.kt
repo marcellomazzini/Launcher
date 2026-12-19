@@ -1,0 +1,238 @@
+package com.mazzini.carlauncher
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Movie
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.abs
+import kotlin.math.sin
+
+/**
+ * Widget de radio no estilo do modelo: nome da emissora, frequencia grande em ciano,
+ * setas para trocar a frequencia e barras de equalizador animadas embaixo.
+ * Toque na metade esquerda/direita troca a frequencia em 0,1 MHz; toque no meio abre o app de radio.
+ */
+class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
+    private val d = resources.displayMetrics.density
+    private val cyan = Color.parseColor("#00FFFF")
+    private val muted = Color.parseColor("#b3b3b3")
+
+    var stationName: String = "Rádio FM"
+        set(value) { field = value; invalidate() }
+
+    var frequency: Float = 100.9f
+        private set
+
+    /** Chamado quando a frequencia muda pelas setas (para salvar). */
+    var onFrequencyChanged: ((Float) -> Unit)? = null
+    /** Chamado quando o usuario toca no meio do widget (abre o app de radio). */
+    var onOpen: (() -> Unit)? = null
+
+    // GIF animado do equalizador (Android 8.1 nao anima GIF em ImageView; Movie funciona)
+    private val movie: Movie? = try {
+        resources.openRawResource(R.raw.equalizer).use { Movie.decodeStream(it) }
+    } catch (e: Exception) {
+        null
+    }
+    // LIGHTEN: o preto do GIF se mistura com o fundo do widget e some
+    private val gifPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.LIGHTEN)
+    }
+    private val movieStart = SystemClock.uptimeMillis()
+
+    private var phase = 0f
+    private val handler = Handler(Looper.getMainLooper())
+    private val animate = object : Runnable {
+        override fun run() {
+            phase += 0.35f
+            invalidate()
+            handler.postDelayed(this, 80)
+        }
+    }
+
+    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.parseColor("#111111")
+    }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1 * d
+        color = Color.parseColor("#262626")
+    }
+    // Titulo "RADIO FM" em cima e nome da emissora embaixo, igual ao player do Spotify
+    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = muted
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textSize = 12 * d
+    }
+    private val name = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textSize = 18 * d
+    }
+    private val freq = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = cyan
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textSize = 56 * d
+    }
+    private val fmLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = muted
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        textSize = 20 * d
+    }
+    private val chevron = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 5 * d
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = Color.parseColor("#e0e0e0")
+    }
+    private val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = cyan
+    }
+
+    init {
+        contentDescription = "Rádio FM"
+    }
+
+    fun setFrequency(f: Float) {
+        frequency = (Math.round(f * 10) / 10f).coerceIn(87.5f, 108.0f)
+        invalidate()
+    }
+
+    private fun step(delta: Float) {
+        setFrequency(frequency + delta)
+        onFrequencyChanged?.invoke(frequency)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        handler.post(animate)
+    }
+
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacks(animate)
+        super.onDetachedFromWindow()
+    }
+
+    private var downX = 0f
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.action) {
+            MotionEvent.ACTION_DOWN -> { downX = e.x; return true }
+            MotionEvent.ACTION_UP -> {
+                if (abs(e.x - downX) > 20 * d) return true
+                val third = width / 3f
+                when {
+                    e.x < third -> step(-0.1f)
+                    e.x > width - third -> step(0.1f)
+                    else -> { performClick() }
+                }
+                return true
+            }
+        }
+        return super.onTouchEvent(e)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        onOpen?.invoke()
+        return true
+    }
+
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val r = 16 * d
+        c.drawRoundRect(RectF(0f, 0f, w, h), r, r, bg)
+        c.drawRoundRect(RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d), r, r, stroke)
+
+        // Mesmas linhas do player do Spotify: a caixa de texto comeca com 12dp de padding
+        // e o titulo fica logo abaixo do rotulo, usando as metricas de fonte do TextView
+        val pad = 12 * d
+        val labelFm = label.fontMetrics
+        val nameFm = name.fontMetrics
+        val labelBase = pad - labelFm.top
+        val labelLineH = labelFm.bottom - labelFm.top
+        val nameBase = pad + labelLineH - nameFm.top
+        c.drawText("RÁDIO FM", 18 * d, labelBase, label)
+        c.drawText(stationName, 18 * d, nameBase, name)
+
+        // Frequencia grande + FM lado a lado, centralizados no widget
+        val text = String.format("%.1f", frequency).replace('.', ',')
+        val baseline = h * 0.6f
+        val textW = freq.measureText(text)
+        val fmW = fmLabel.measureText("FM")
+        val groupW = textW + 8 * d + fmW
+        val groupX = w / 2f - groupW / 2f
+        c.drawText(text, groupX, baseline, freq)
+        c.drawText("FM", groupX + textW + 8 * d, baseline, fmLabel)
+
+        // Setas
+        drawChevron(c, 26 * d, h * 0.5f, -1)
+        drawChevron(c, w - 26 * d, h * 0.5f, 1)
+
+        // Equalizador: GIF animado se existir, senao barras animadas
+        val m = movie
+        if (m != null && m.width() > 0) {
+            drawGif(c, m, w, h)
+            return
+        }
+        val bars = 18
+        val areaTop = h - 58 * d
+        val areaBottom = h - 18 * d
+        val barW = 6 * d
+        val gapW = 8 * d
+        val eqW = bars * barW + (bars - 1) * gapW
+        val eqX = w / 2f - eqW / 2f
+        for (i in 0 until bars) {
+            val x = eqX + i * (barW + gapW)
+            val amp = (sin(phase + i * 0.6f) + 1f) / 2f  // 0..1
+            val hBar = (areaBottom - areaTop) * (0.25f + 0.75f * amp)
+            val rect = RectF(x, areaBottom - hBar, x + barW, areaBottom)
+            c.drawRoundRect(rect, barW / 2, barW / 2, bar)
+        }
+    }
+
+    private fun drawGif(c: Canvas, m: Movie, w: Float, h: Float) {
+        val boxX = 20 * d
+        val boxY = h - 74 * d
+        val boxW = w - 40 * d
+        val boxH = 60 * d
+        val s = minOf(boxW / m.width(), boxH / m.height())
+        val dur = m.duration().coerceAtLeast(1)
+        m.setTime(((SystemClock.uptimeMillis() - movieStart) % dur).toInt())
+        c.save()
+        c.translate(boxX + (boxW - m.width() * s) / 2f, boxY + (boxH - m.height() * s) / 2f)
+        c.scale(s, s)
+        m.draw(c, 0f, 0f, gifPaint)
+        c.restore()
+    }
+
+    private fun drawChevron(c: Canvas, cx: Float, cy: Float, dir: Int) {
+        val s = 14 * d
+        val p = Path().apply {
+            moveTo(cx - dir * s / 2, cy - s)
+            lineTo(cx + dir * s / 2, cy)
+            lineTo(cx - dir * s / 2, cy + s)
+        }
+        c.drawPath(p, chevron)
+    }
+}

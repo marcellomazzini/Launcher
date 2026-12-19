@@ -52,6 +52,8 @@ object LauncherStore {
         "screen_off" to "ic_bulb",
         "cam_front" to "ic_cam_front",
         "cam_rear" to "ic_cam_rear",
+        "airplay" to "ic_globe",
+        "files" to "ic_folder",
         "settings" to "ic_gear",
         "all_apps" to "ic_apps"
     )
@@ -64,7 +66,7 @@ object LauncherStore {
         ),
         side = mutableListOf(
             Item("radio", "Rádio FM", "app", order = 1),
-            Item("gps", "GPS", "app", order = 2),
+            Item("gps", "GPS", "app", "app.organicmaps", order = 2),
             Item("music", "Música", "app", order = 3),
             Item("video", "Vídeo", "app", order = 4),
             Item("tv", "TV", "app", order = 5),
@@ -77,9 +79,10 @@ object LauncherStore {
             Item("vol_plus", "Volume +", "volume_plus", order = 3, highlight = true),
             Item("screen_off", "Apagar tela", "action", "screen_off", order = 4),
             Item("cam_front", "Câmera frontal / 360", "app", "com.autochips.backcarapp", order = 5),
-            Item("cam_rear", "Câmera traseira", "app", order = 6, visible = false),
-            Item("settings", "Ajustes Android", "setting", "android.settings.SETTINGS", order = 7),
-            Item("all_apps", "Ver todos os apps", "action", "all_apps", order = 8)
+            Item("airplay", "AirPlay", "app", order = 7),
+            Item("files", "Files", "app", order = 8),
+            Item("settings", "Configurações", "setting", "android.settings.SETTINGS", order = 9),
+            Item("all_apps", "Ver todos os apps", "action", "all_apps", order = 10)
         )
     )
 
@@ -87,10 +90,36 @@ object LauncherStore {
         val f = File(ctx.filesDir, FILE)
         if (!f.exists()) return defaults().also { save(ctx, it) }
         return try {
-            fromJson(JSONObject(f.readText()))
+            fromJson(JSONObject(f.readText())).also {
+                addMissing(it)
+                // Nome antigo do item de Ajustes Android: passa a ser "Configurações"
+                it.bottom.find { b -> b.id == "settings" && b.label == "Ajustes Android" }?.label = "Configurações"
+                // Camera de re removida: sai de configs ja salvas
+                it.bottom.removeAll { b -> b.id == "cam_rear" }
+                // GPS sem app escolhido: usa o Organic Maps (o cartao do mapa abre o mesmo app)
+                it.side.find { s -> s.id == "gps" && s.target.isNullOrEmpty() }?.target = "app.organicmaps"
+            }
         } catch (e: Exception) {
             defaults()
         }
+    }
+
+    /**
+     * Itens novos do padrao (ex.: AirPlay) entram em configs ja salvas, na posicao do padrao,
+     * empurrando os itens seguintes para baixo.
+     */
+    private fun addMissing(c: LauncherConfig) {
+        val d = defaults()
+        fun fill(have: MutableList<Item>, want: List<Item>) {
+            for (w in want) {
+                if (have.any { it.id == w.id }) continue
+                have.forEach { if (it.order >= w.order) it.order += 1 }
+                have.add(w.copy())
+            }
+        }
+        fill(c.top, d.top)
+        fill(c.side, d.side)
+        fill(c.bottom, d.bottom)
     }
 
     fun save(ctx: Context, c: LauncherConfig) {

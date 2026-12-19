@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -31,6 +34,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     companion object {
         private const val MAX_BODY = 8 * 1024 * 1024
         private val ID_RE = Regex("^[a-z_]{1,40}$")
+        const val WALLPAPER_FILE = "wallpaper.jpg"
 
         /** Icones de biblioteca (PNG embutidos no app). */
         val LIBRARY = listOf(
@@ -201,9 +205,21 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val bmp = BitmapFactory.decodeByteArray(
             body, 0, body.size, BitmapFactory.Options().apply { inSampleSize = sample }
         ) ?: return sendJsonError(out, 400, "Imagem inválida (use JPG ou PNG)")
-        val result = if (kind == "icon") bmp else keyBackground(bmp)
+        // Papel de parede: recorta e reduz para a resolucao da tela e salva JPEG (arquivo leve)
+        val isWallpaper = kind == "wallpaper"
+        val result = when {
+            kind == "icon" -> bmp
+            isWallpaper -> {
+                val dm = ctx.resources.displayMetrics
+                coverCrop(bmp, dm.widthPixels, dm.heightPixels)
+            }
+            else -> keyBackground(bmp)
+        }
         target.parentFile?.mkdirs()
-        FileOutputStream(target).use { result.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        FileOutputStream(target).use {
+            if (isWallpaper) result.compress(Bitmap.CompressFormat.JPEG, 85, it)
+            else result.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         if (result !== bmp) bmp.recycle()
         result.recycle()
         if (kind == "icon") setItemIcon(params["id"] ?: "", "custom")
@@ -228,14 +244,28 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     private fun targetFile(params: Map<String, String>): File? = when (params["kind"]) {
         "logo" -> File(ctx.filesDir, "logo.png")
         "car" -> File(ctx.filesDir, "car.png")
+        "wallpaper" -> File(ctx.filesDir, WALLPAPER_FILE)
         "icon" -> params["id"]?.takeIf { ID_RE.matches(it) }?.let { File(ctx.filesDir, "icons/$it.png") }
         else -> null
+    }
+
+    /** Recorta (preenchendo a tela, sem bordas) e reduz a imagem para w x h. */
+    private fun coverCrop(src: Bitmap, w: Int, h: Int): Bitmap {
+        val scale = maxOf(w.toFloat() / src.width, h.toFloat() / src.height)
+        val m = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(-(src.width * scale - w) / 2f, -(src.height * scale - h) / 2f)
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(src, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        return out
     }
 
     private fun image(rest: String, out: OutputStream) {
         when {
             rest == "logo" -> sendFileOr404(out, File(ctx.filesDir, "logo.png"))
             rest == "car" -> sendFileOr404(out, File(ctx.filesDir, "car.png"))
+            rest == "wallpaper" -> sendFileOr404(out, File(ctx.filesDir, WALLPAPER_FILE), "image/jpeg")
             rest.startsWith("icon/") -> {
                 val id = rest.removePrefix("icon/")
                 if (ID_RE.matches(id)) sendFileOr404(out, File(ctx.filesDir, "icons/$id.png")) else send404(out)
@@ -253,8 +283,8 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         }
     }
 
-    private fun sendFileOr404(out: OutputStream, f: File) {
-        if (f.exists()) send(out, 200, "image/png", f.readBytes()) else send404(out)
+    private fun sendFileOr404(out: OutputStream, f: File, mime: String = "image/png") {
+        if (f.exists()) send(out, 200, mime, f.readBytes()) else send404(out)
     }
 
     private fun send404(out: OutputStream) {
@@ -315,7 +345,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
      * Remove o fundo: a cor mais comum nas bordas vira transparente, com borda suave.
      * Se a imagem ja tem fundo transparente, ela volta sem mudanca.
      */
-    private fun keyBackground(src: Bitmap): Bitmap {
+    fun keyBackground(src: Bitmap): Bitmap {
         val w = src.width
         val h = src.height
         val px = IntArray(w * h)
