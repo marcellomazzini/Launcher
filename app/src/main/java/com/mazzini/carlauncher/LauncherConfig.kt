@@ -75,7 +75,7 @@ object LauncherStore {
             Item("vol_minus", "Volume -", "volume_minus", order = 1, highlight = true),
             Item("volume_level", "Volume", "volume_level", order = 2),
             Item("vol_plus", "Volume +", "volume_plus", order = 3, highlight = true),
-            Item("screen_off", "Apagar tela", "action", "screen_off", order = 4),
+            Item("screen_off", "Apagar tela", "action", "screen_off", order = 4, visible = false),
             Item("cam_front", "Câmera frontal / 360", "app", order = 5),
             Item("cam_rear", "Câmera traseira", "app", "com.autochips.backcarapp", order = 6),
             Item("settings", "Ajustes Android", "setting", "android.settings.SETTINGS", order = 7),

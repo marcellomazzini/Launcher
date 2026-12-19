@@ -290,7 +290,8 @@ class MainActivity : Activity() {
                 }
             }
             "action" -> when (item.target) {
-                "screen_off" -> lockScreen()
+                // Desativado: nesta central o bloqueio desliga o aparelho (precisa tirar o cabo).
+                "screen_off" -> toast("Apagar tela desativado nesta central")
                 "all_apps" -> startActivity(Intent(this, AllAppsActivity::class.java))
                 "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
