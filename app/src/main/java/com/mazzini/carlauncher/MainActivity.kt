@@ -339,13 +339,22 @@ class MainActivity : Activity() {
 
     // ---------- Clima: so aparece com internet ----------
     private fun loadWeather() {
-        val lat = cfg.lat
-        val lon = cfg.lon
-        if (lat == null || lon == null) {
-            weatherBox.visibility = View.GONE
-            return
-        }
         Thread {
+            // Se a cidade foi digitada mas ainda nao tem coordenadas (o cadastro falhou sem internet), tenta de novo.
+            if ((cfg.lat == null || cfg.lon == null) && cfg.city.isNotBlank()) {
+                val geo = Geo.lookup(cfg.city)
+                if (geo != null) {
+                    cfg.lat = geo.first
+                    cfg.lon = geo.second
+                    LauncherStore.save(this, cfg)
+                }
+            }
+            val lat = cfg.lat
+            val lon = cfg.lon
+            if (lat == null || lon == null) {
+                handler.post { weatherBox.visibility = View.GONE }
+                return@Thread
+            }
             val w = Weather.fetch(lat, lon)
             handler.post { showWeather(w) }
         }.start()

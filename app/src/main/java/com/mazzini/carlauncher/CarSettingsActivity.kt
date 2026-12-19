@@ -12,6 +12,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -251,7 +253,7 @@ class CarSettingsActivity : Activity() {
                     LauncherStore.save(this, c)
                 }
                 runOnUiThread {
-                    if (geo == null) toast("Cidade não encontrada. Verifique o nome.")
+                    if (geo == null) toast("Cidade salva. Sem internet ou nome não encontrado: o clima tenta de novo depois.")
                     else toast("Salvo")
                     finish()
                 }
@@ -293,6 +295,15 @@ class CarSettingsActivity : Activity() {
         setHintTextColor(0xFF666666.toInt())
         textSize = 18f
         setSingleLine(true)
+        imeOptions = EditorInfo.IME_ACTION_DONE
+        setOnEditorActionListener { v, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                // OK do teclado: fecha o teclado e tira o foco do campo
+                clearFocus()
+                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0)
+                true
+            } else false
+        }
     }
 
     private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
