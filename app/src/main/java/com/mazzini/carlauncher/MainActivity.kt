@@ -220,11 +220,6 @@ class MainActivity : Activity() {
                 logoImage.visibility = View.VISIBLE
                 logoText.visibility = View.GONE
             }
-            !logoRemoved && cfg.brand.equals("Jeep", ignoreCase = true) -> {
-                logoImage.setImageResource(R.drawable.ic_jeep)
-                logoImage.visibility = View.VISIBLE
-                logoText.visibility = View.GONE
-            }
             cfg.brand.isNotBlank() -> {
                 logoImage.visibility = View.GONE
                 logoText.text = cfg.brand
@@ -252,7 +247,14 @@ class MainActivity : Activity() {
     private fun applyCar() {
         val custom = File(filesDir, "car.png").takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
-        if (custom != null) carImage.setImageBitmap(custom) else carImage.setImageResource(R.drawable.renegade)
+        if (custom != null) {
+            carImage.setImageBitmap(custom)
+            // Foto enviada costuma ficar clara demais na tela: escurece um pouco
+            carImage.colorFilter = android.graphics.PorterDuffColorFilter(0xFFB0B0B0.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
+        } else {
+            carImage.setImageResource(R.drawable.renegade)
+            carImage.colorFilter = null
+        }
     }
 
     private fun applyMap() {

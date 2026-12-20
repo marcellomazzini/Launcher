@@ -29,7 +29,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     private val cyan = Color.parseColor("#00FFFF")
     private val muted = Color.parseColor("#b3b3b3")
 
-    var stationName: String = "Rádio FM"
+    var stationName: String = "Jovem Pan"
         set(value) { field = value; invalidate() }
 
     var frequency: Float = 100.9f

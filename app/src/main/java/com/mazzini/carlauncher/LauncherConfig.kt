@@ -9,7 +9,7 @@ import java.io.File
 /** Configuracao do launcher. Fica em files/launcher.json e sera editada pelo painel (etapa 2). */
 data class LauncherConfig(
     var driver: String = "",
-    var brand: String = "Jeep",
+    var brand: String = "",
     var city: String = "",
     var lat: Double? = null,
     var lon: Double? = null,

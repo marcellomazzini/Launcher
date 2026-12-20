@@ -61,9 +61,11 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         super.onDraw(c)
         val w = width.toFloat()
         val h = height.toFloat()
-        // O arco ocupa a altura toda (alinhado com a foto do carro) e encosta na borda esquerda (alinhado com o radio)
+        // O arco ocupa a altura toda (alinhado com a foto do carro) e o conjunto fica centralizado na largura (como o radio)
         val r = h / 2f - 2 * d
-        val cx = r + 2 * d
+        // Conjunto = arco (2r) + digitos ate a borda direita do KM/H (~1,08r a partir do centro do arco)
+        val contentW = 2.08f * r
+        val cx = (w - contentW) / 2f + r
         val cy = h / 2f
         val box = RectF(cx - r, cy - r, cx + r, cy + r)
 
