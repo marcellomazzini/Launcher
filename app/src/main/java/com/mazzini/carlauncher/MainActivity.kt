@@ -80,6 +80,7 @@ class MainActivity : Activity() {
             updateClock()
             // Sincroniza o volume da barra com o do aparelho (botoes fisicos, multimidia)
             updateVolume()
+            updateStatusIcons()
             handler.postDelayed(this, 500L)
         }
     }
@@ -104,6 +105,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppFont.init(this)
+        window.decorView.post { AppFont.apply(window.decorView) }
         setContentView(R.layout.activity_main)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         server = ConfigServer(this)
@@ -160,6 +163,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        window.decorView.post { AppFont.apply(window.decorView) }
         cfg = LauncherStore.load(this)
         applyConfig()
         hideSystemBars()
@@ -299,10 +303,15 @@ class MainActivity : Activity() {
         }
 
         topIcons.removeAllViews()
+        statusIcons.clear()
+        lastWifiOn = null
+        lastBtOn = null
         cfg.top.filter { it.visible }.sortedBy { it.order }.forEach { item ->
             val lp = LinearLayout.LayoutParams(dp(32), dp(32))
             lp.marginStart = dp(14)
-            topIcons.addView(makeIcon(item, 0), lp)
+            val v = makeIcon(item, 0)
+            if (item.id == "wifi" || item.id == "bluetooth") statusIcons[item.id] = v
+            topIcons.addView(v, lp)
         }
 
         bottomBar.removeAllViews()
@@ -311,9 +320,9 @@ class MainActivity : Activity() {
             if (item.type == "volume_level") {
                 val tv = TextView(this)
                 tv.gravity = Gravity.CENTER
-                tv.setTextColor(0xFF00FFFF.toInt())   // mesma cor do velocimetro
+                tv.setTextColor(0xFFFFFFFF.toInt())   // numero do volume em branco
                 tv.textSize = 60f
-                tv.typeface = Typeface.DEFAULT_BOLD
+                tv.typeface = AppFont.bold()
                 volLevel = tv
                 // Numero do volume, bem perto dos dois botoes
                 // Largura fixa: o numero nao empurra os icones ao passar de 99 para 100
@@ -331,6 +340,39 @@ class MainActivity : Activity() {
             }
         }
         updateVolume()
+    }
+
+    // Status real: Wi-Fi conectado e Bluetooth ligado deixam o icone cheio; desligado fica apagado
+    private val statusIcons = HashMap<String, ImageView>()
+    private var lastWifiOn: Boolean? = null
+    private var lastBtOn: Boolean? = null
+
+    private fun wifiConnected(): Boolean = try {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        @Suppress("DEPRECATION")
+        cm.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun bluetoothOn(): Boolean = try {
+        @Suppress("DEPRECATION")
+        android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun updateStatusIcons() {
+        val w = wifiConnected()
+        if (w != lastWifiOn) {
+            lastWifiOn = w
+            statusIcons["wifi"]?.alpha = if (w) 1f else 0.35f
+        }
+        val b = bluetoothOn()
+        if (b != lastBtOn) {
+            lastBtOn = b
+            statusIcons["bluetooth"]?.alpha = if (b) 1f else 0.35f
+        }
     }
 
     private fun makeIcon(item: LauncherConfig.Item, pad: Int): ImageView {

@@ -48,6 +48,8 @@ class CarSettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppFont.init(this)
+        window.decorView.post { AppFont.apply(window.decorView) }
         cfg = LauncherStore.load(this)
         // Abertura pela tela inicial (segurar o carro): ja abre a escolha da imagem
         intent.getStringExtra("pick")?.let { if (it == "car" || it == "logo" || it == "map") pick(it) }
@@ -61,7 +63,7 @@ class CarSettingsActivity : Activity() {
             text = "Ajustes da central"
             setTextColor(Color.WHITE)
             textSize = 26f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = AppFont.regular()
         })
         root.addView(hint("As alterações valem ao tocar em Salvar."))
 
@@ -432,7 +434,7 @@ class CarSettingsActivity : Activity() {
             text = title
             setTextColor(Color.WHITE)
             textSize = 18f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = AppFont.regular()
         })
     }
 

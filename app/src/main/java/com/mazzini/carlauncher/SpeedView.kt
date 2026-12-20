@@ -45,7 +45,7 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     private val unit = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = lineGrey
         textAlign = Paint.Align.RIGHT
-        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        typeface = AppFont.light()
         letterSpacing = 0.1f
         textSize = 16 * d
     }
@@ -66,7 +66,9 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         // Conjunto = arco (2r) + digitos ate a borda direita do KM/H (~1,08r a partir do centro do arco)
         val contentW = 2.08f * r
         val cx = (w - contentW) / 2f + r
-        val cy = h / 2f
+        // O arco e a metade de cima do circulo, e os digitos/KM/H ficam embaixo dele.
+        // Desloca o centro para que o conjunto inteiro (arco + digitos + KM/H) fique no meio da altura.
+        val cy = h / 2f + 0.305f * r - 8 * d
         val box = RectF(cx - r, cy - r, cx + r, cy + r)
 
         // Arco fino de contorno

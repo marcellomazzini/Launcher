@@ -121,8 +121,8 @@
       <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
     </div>
   </div>
-  <label for="wallBright">Brilho do fundo: <span id="wallBrightVal">50</span>%</label>
-  <input type="range" id="wallBright" min="0" max="200" value="50">
+  <label for="wallBright">Brilho do fundo: <span id="wallBrightVal">25</span>%</label>
+  <input type="range" id="wallBright" min="0" max="200" value="25">
   <p class="small">Abaixo de 100% escurece e acima clareia. 100% é a imagem original.</p>
   <p class="small">A imagem é recortada e reduzida para a tela (1024×600) antes do envio, para ficar leve. Sem foto enviada, usa o fundo roxo padrão.</p>
 </section>
@@ -389,7 +389,7 @@ $('wallFile').addEventListener('change', async e => {
 });
 $('wallReset').addEventListener('click', () => reset('wallpaper', null));
 $('wallBright').addEventListener('input', e => { cfg.wallBright = +e.target.value; $('wallBrightVal').textContent = e.target.value; save(); });
-function setBright(){ const v = (cfg && cfg.wallBright != null) ? cfg.wallBright : 50; $('wallBright').value = v; $('wallBrightVal').textContent = v; }
+function setBright(){ const v = (cfg && cfg.wallBright != null) ? cfg.wallBright : 25; $('wallBright').value = v; $('wallBrightVal').textContent = v; }
 $('mapFile').addEventListener('change', e => upload('map', null, e.target.files[0]));
 $('mapReset').addEventListener('click', () => reset('map', null));
 $('driver').addEventListener('input', save);

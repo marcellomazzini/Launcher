@@ -10,7 +10,7 @@ import java.io.File
 data class LauncherConfig(
     var driver: String = "",
     var brand: String = "",
-    var wallBright: Int = 50,   // brilho do papel de parede: 100 = original, <100 escurece, >100 clareia
+    var wallBright: Int = 25,   // brilho do papel de parede: 100 = original, <100 escurece, >100 clareia
     var city: String = "",
     var lat: Double? = null,
     var lon: Double? = null,
