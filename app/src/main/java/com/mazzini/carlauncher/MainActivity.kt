@@ -465,17 +465,23 @@ class MainActivity : Activity() {
                     LauncherStore.save(this, cfg)
                 }
             }
-            var lat = cfg.lat
-            var lon = cfg.lon
+            var lat: Double? = cfg.lat
+            var lon: Double? = cfg.lon
             if ((lat == null || lon == null) && cfg.city.isBlank()) {
                 // Sem cidade digitada: usa a ultima posicao conhecida do GPS
-                lastKnownLocation()?.let { lat = it.latitude; lon = it.longitude }
+                val loc = lastKnownLocation()
+                if (loc != null) {
+                    lat = loc.latitude
+                    lon = loc.longitude
+                }
             }
-            if (lat == null || lon == null) {
+            val la = lat
+            val lo = lon
+            if (la == null || lo == null) {
                 handler.post { weatherBox.visibility = View.GONE }
                 return@Thread
             }
-            val w = Weather.fetch(lat, lon)
+            val w = Weather.fetch(la, lo)
             handler.post { showWeather(w) }
         }.start()
     }
