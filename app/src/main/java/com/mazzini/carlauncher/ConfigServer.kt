@@ -211,7 +211,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         // Papel de parede: recorta e reduz para a resolucao da tela e salva JPEG (arquivo leve)
         val isWallpaper = kind == "wallpaper"
         val result = when {
-            kind == "icon" -> bmp
+            kind == "icon" || kind == "map" -> bmp
             isWallpaper -> {
                 val dm = ctx.resources.displayMetrics
                 coverCrop(bmp, dm.widthPixels, dm.heightPixels)
@@ -221,6 +221,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         target.parentFile?.mkdirs()
         FileOutputStream(target).use {
             if (isWallpaper) result.compress(Bitmap.CompressFormat.JPEG, 85, it)
+            else if (kind == "map") result.compress(Bitmap.CompressFormat.JPEG, 88, it)
             else result.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         if (result !== bmp) bmp.recycle()
@@ -250,6 +251,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         "logo" -> File(ctx.filesDir, "logo.png")
         "car" -> File(ctx.filesDir, "car.png")
         "wallpaper" -> File(ctx.filesDir, WALLPAPER_FILE)
+        "map" -> File(ctx.filesDir, "map.jpg")
         "icon" -> params["id"]?.takeIf { ID_RE.matches(it) }?.let { File(ctx.filesDir, "icons/$it.png") }
         else -> null
     }

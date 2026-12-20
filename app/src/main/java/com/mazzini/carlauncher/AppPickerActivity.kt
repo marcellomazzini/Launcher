@@ -21,12 +21,17 @@ class AppPickerActivity : Activity() {
             onItemClickListener = AdapterView.OnItemClickListener { _, _, pos, _ ->
                 val a = apps[pos].activityInfo
                 val comp = ComponentName(a.packageName, a.name).flattenToString()
-                val cfg = LauncherStore.load(this@AppPickerActivity)
-                cfg.all().find { it.id == slot }?.let {
-                    it.target = comp
-                    it.type = "app"
+                if (slot == "map") {
+                    // Card do mapa: guarda o app de mapas escolhido (fica fora da lista de itens)
+                    getSharedPreferences("launcher_ui", MODE_PRIVATE).edit().putString("map_target", comp).apply()
+                } else {
+                    val cfg = LauncherStore.load(this@AppPickerActivity)
+                    cfg.all().find { it.id == slot }?.let {
+                        it.target = comp
+                        it.type = "app"
+                    }
+                    LauncherStore.save(this@AppPickerActivity, cfg)
                 }
-                LauncherStore.save(this@AppPickerActivity, cfg)
                 Toast.makeText(this@AppPickerActivity, "Atalho salvo", Toast.LENGTH_SHORT).show()
                 setResult(RESULT_OK, Intent().putExtra("target", comp))
                 finish()

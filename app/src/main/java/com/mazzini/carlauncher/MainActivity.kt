@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
@@ -61,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var topIcons: LinearLayout
     private lateinit var sideBar: LinearLayout
     private lateinit var carImage: ImageView
+    private lateinit var mapCard: ImageView
     private lateinit var speedView: SpeedView
     private lateinit var bottomBar: LinearLayout
     private lateinit var rootLayout: View
@@ -75,7 +77,9 @@ class MainActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             updateClock()
-            handler.postDelayed(this, 1000L)
+            // Sincroniza o volume da barra com o do aparelho (botoes fisicos, multimidia)
+            updateVolume()
+            handler.postDelayed(this, 500L)
         }
     }
 
@@ -200,6 +204,7 @@ class MainActivity : Activity() {
         applyLogo()
         applyWallpaper()
         applyCar()
+        applyMap()
         buildBars()
         updateClock()
         loadWeather()
@@ -250,6 +255,12 @@ class MainActivity : Activity() {
         if (custom != null) carImage.setImageBitmap(custom) else carImage.setImageResource(R.drawable.renegade)
     }
 
+    private fun applyMap() {
+        val f = File(filesDir, "map.jpg")
+        val custom = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+        if (custom != null) mapCard.setImageBitmap(custom) else mapCard.setImageResource(R.drawable.map_card)
+    }
+
     private fun buildBars() {
         sideBar.removeAllViews()
         sideBar.gravity = Gravity.CENTER_HORIZONTAL
@@ -275,7 +286,8 @@ class MainActivity : Activity() {
                 tv.typeface = Typeface.DEFAULT_BOLD
                 volLevel = tv
                 // Numero do volume, bem perto dos dois botoes
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                // Largura fixa: o numero nao empurra os icones ao passar de 99 para 100
+                val lp = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.MATCH_PARENT)
                 lp.marginStart = dp(10)
                 lp.marginEnd = dp(10)
                 bottomBar.addView(tv, lp)
@@ -320,15 +332,32 @@ class MainActivity : Activity() {
         if (item.icon == "custom") {
             val f = File(filesDir, "icons/${item.id}.png")
             if (f.exists()) {
-                BitmapFactory.decodeFile(f.path)?.let { return BitmapDrawable(resources, it) }
+                BitmapFactory.decodeFile(f.path)?.let { return smoothIcon(it) }
             }
         } else if (item.icon.startsWith("lib:")) {
             val resId = resources.getIdentifier(item.icon.removePrefix("lib:"), "drawable", packageName)
-            if (resId != 0) return resources.getDrawable(resId, theme)
+            if (resId != 0) return drawableFor(resId)
         }
         val name = LauncherStore.DEFAULT_ICONS[item.id] ?: "ic_apps"
         val resId = resources.getIdentifier(name, "drawable", packageName)
-        return if (resId != 0) resources.getDrawable(resId, theme) else null
+        return if (resId != 0) drawableFor(resId) else null
+    }
+
+    /** PNG vira bitmap reduzido em etapas (media por metade), para a borda nao ficar serrilhada. */
+    private fun drawableFor(resId: Int): Drawable? {
+        val bmp = BitmapFactory.decodeResource(resources, resId) ?: return resources.getDrawable(resId, theme)
+        return smoothIcon(bmp)
+    }
+
+    private fun smoothIcon(src: Bitmap): Drawable {
+        var b = src
+        while (b.width >= 256 || b.height >= 256) {
+            b = Bitmap.createScaledBitmap(b, b.width / 2, b.height / 2, true)
+        }
+        return BitmapDrawable(resources, b).apply {
+            paint.isAntiAlias = true
+            paint.isFilterBitmap = true
+        }
     }
 
     private fun onItemClick(item: LauncherConfig.Item) {
@@ -345,6 +374,11 @@ class MainActivity : Activity() {
                 }
             }
             "dial" -> {
+                // Se escolheram um app para o Telefone, abre esse app; senao o discador
+                if (!item.target.isNullOrEmpty()) {
+                    AppConfig.launch(this, item.target!!)
+                    return
+                }
                 try {
                     startActivity(Intent(Intent.ACTION_DIAL))
                 } catch (e: Exception) {
@@ -368,16 +402,25 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Ajusta o volume de midia em passos (cerca de 15 niveis), gravando o nivel direto. */
+    /** Volume em escala de 0 a 40 (como a barra da multimidia). Converte para o indice real do Android. */
     private fun changeVolume(dir: Int) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val shown = volumeShown(max)
+        val target = (shown + dir).coerceIn(0, VOL_STEPS)
+        val index = Math.round(target * max / VOL_STEPS.toFloat())
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, AudioManager.FLAG_SHOW_UI)
+    }
+
+    private fun volumeShown(max: Int): Int {
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, (cur + dir).coerceIn(0, max), AudioManager.FLAG_SHOW_UI)
+        return Math.round(cur * VOL_STEPS / max.toFloat())
     }
 
     private fun updateVolume() {
-        volLevel?.text = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toString()
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        volLevel?.text = volumeShown(max).toString()
     }
+    private val VOL_STEPS = 40
 
     // ---------- Relogio, data, saudacao ----------
     private fun updateClock() {
@@ -400,6 +443,17 @@ class MainActivity : Activity() {
     }
 
     // ---------- Clima: so aparece com internet ----------
+    private fun lastKnownLocation(): Location? {
+        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        return try {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .mapNotNull { try { lm.getLastKnownLocation(it) } catch (e: Exception) { null } }
+                .maxByOrNull { it.time }
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
     private fun loadWeather() {
         Thread {
             // Se a cidade foi digitada mas ainda nao tem coordenadas (o cadastro falhou sem internet), tenta de novo.
@@ -411,8 +465,12 @@ class MainActivity : Activity() {
                     LauncherStore.save(this, cfg)
                 }
             }
-            val lat = cfg.lat
-            val lon = cfg.lon
+            var lat = cfg.lat
+            var lon = cfg.lon
+            if ((lat == null || lon == null) && cfg.city.isBlank()) {
+                // Sem cidade digitada: usa a ultima posicao conhecida do GPS
+                lastKnownLocation()?.let { lat = it.latitude; lon = it.longitude }
+            }
             if (lat == null || lon == null) {
                 handler.post { weatherBox.visibility = View.GONE }
                 return@Thread
@@ -498,7 +556,12 @@ class MainActivity : Activity() {
         radioView.onOpen = { openRadioApp() }
 
         // Card de mapa: abre o app do item GPS da lateral
-        val mapCard = findViewById<ImageView>(R.id.mapCard)
+        mapCard = findViewById(R.id.mapCard)
+        // Guarda o tamanho real do espaço do mapa, para os ajustes mostrarem o tamanho certo da imagem
+        mapCard.post {
+            getSharedPreferences("launcher_ui", MODE_PRIVATE).edit()
+                .putString("map_size", "${mapCard.width}x${mapCard.height}").apply()
+        }
         mapCard.clipToOutline = true
         mapCard.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(v: View, o: android.graphics.Outline) {
@@ -506,8 +569,14 @@ class MainActivity : Activity() {
             }
         }
         mapCard.setOnClickListener {
-            val target = cfg.side.find { it.id == "gps" }?.target
-            if (!AppConfig.launch(this, target)) toast("Segure o ícone GPS e escolha o app de mapas")
+            val target = getSharedPreferences("launcher_ui", MODE_PRIVATE).getString("map_target", null)
+                ?: cfg.side.find { it.id == "gps" }?.target
+            if (!AppConfig.launch(this, target)) toast("Segure o mapa e escolha o app de mapas")
+        }
+        // Segurar o mapa escolhe o app que abre ao tocar (ex.: mapa offline ou Waze)
+        mapCard.setOnLongClickListener {
+            startActivity(Intent(this, AppPickerActivity::class.java).putExtra("slot", "map"))
+            true
         }
 
         playerCover = findViewById(R.id.playerCover)

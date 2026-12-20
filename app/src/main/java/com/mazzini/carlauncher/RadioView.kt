@@ -64,7 +64,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
 
     private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.parseColor("#111111")
+        color = Color.parseColor("#000000")
     }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -164,6 +164,10 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         c.drawRoundRect(RectF(0f, 0f, w, h), r, r, bg)
         c.drawRoundRect(RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d), r, r, stroke)
 
+        // GIF ocupa o widget inteiro, por tras dos textos (o numero fica sobreposto)
+        val gif = movie
+        if (gif != null && gif.width() > 0) drawGif(c, gif, w, h)
+
         // Mesmas linhas do player do Spotify: a caixa de texto comeca com 12dp de padding
         // e o titulo fica logo abaixo do rotulo, usando as metricas de fonte do TextView
         val pad = 12 * d
@@ -190,11 +194,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         drawChevron(c, w - 26 * d, h * 0.5f, 1)
 
         // Equalizador: GIF animado se existir, senao barras animadas
-        val m = movie
-        if (m != null && m.width() > 0) {
-            drawGif(c, m, w, h)
-            return
-        }
+        if (movie != null && movie!!.width() > 0) return
         val bars = 18
         val areaTop = h - 58 * d
         val areaBottom = h - 18 * d
@@ -212,10 +212,10 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     }
 
     private fun drawGif(c: Canvas, m: Movie, w: Float, h: Float) {
-        val boxX = 20 * d
-        val boxY = h - 74 * d
-        val boxW = w - 40 * d
-        val boxH = 60 * d
+        val boxX = 0f
+        val boxY = 0f
+        val boxW = w
+        val boxH = h
         val s = minOf(boxW / m.width(), boxH / m.height())
         val dur = m.duration().coerceAtLeast(1)
         m.setTime(((SystemClock.uptimeMillis() - movieStart) % dur).toInt())

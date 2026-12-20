@@ -82,7 +82,7 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         }
 
         // Digitos grandes, um pouco deslocados para a direita (o arco fica a esquerda)
-        val text = speed?.toString() ?: "--"
+        val text = (speed ?: 0).toString()
         // Igual ao modelo: digitos grandes um pouco a direita do centro do arco,
         // e KM/H embaixo, alinhado com a borda direita dos digitos
         val digitH = r * 0.88f

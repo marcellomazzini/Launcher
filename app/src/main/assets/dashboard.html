@@ -56,8 +56,8 @@
   .pic img{width:150px;height:96px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:12px}
   .pic .grow{min-width:180px}
   #wallPrev{object-fit:cover}
-  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
-  .libgrid button{padding:0;margin:0;min-height:64px;background:#000;border:2px solid #2a2a2a;border-radius:12px;cursor:pointer}
+  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,64px);justify-content:start;gap:8px;margin-top:10px}
+  .libgrid button{padding:0;margin:0;width:64px;height:64px;min-height:0;background:#000;border:2px solid #2a2a2a;border-radius:12px;cursor:pointer}
   .libgrid button[aria-pressed=true]{border-color:var(--accent)}
   .libgrid img{width:100%;height:64px;object-fit:contain;padding:8px;display:block}
   .small{font-size:14px;color:var(--muted);margin:6px 0 0}
@@ -269,6 +269,7 @@ async function reset(kind, id){
   }catch(e){ msg(e.message, true); }
 }
 
+const openLib = new Set();
 function renderItems(){
   for(const g of ['top','side','bottom']){
     const box = $(g); box.innerHTML = '';
@@ -277,8 +278,9 @@ function renderItems(){
       const sys = SYS.includes(it.id);
       const hasIcon = it.id !== 'volume_level';
       const movable = !VOLUME_IDS.includes(it.id);
-      const src = it.icon === 'custom' ? 'custom' : (it.icon && it.icon.startsWith('lib:') ? 'lib' : 'default');
       const uid = g + '-' + it.id;
+      const libOpen = openLib.has(uid);
+      const src = it.icon === 'custom' ? 'custom' : (libOpen || (it.icon && it.icon.startsWith('lib:')) ? 'lib' : 'default');
       const r = document.createElement('div');
       r.className = 'row';
       r.innerHTML = `
@@ -286,7 +288,7 @@ function renderItems(){
         <div class="grow">
           <label for="n-${uid}">Nome</label>
           <input type="text" id="n-${uid}" data-f="label" value="${esc(it.label)}">
-          ${it.type === 'app' && !sys ? `
+          ${(it.type === 'app' || it.type === 'dial') && !sys ? `
             <label for="a-${uid}">App</label>
             <select id="a-${uid}" data-f="target">${appOptions(it.target)}</select>` : ''}
           ${CAM_NOTE[it.id] ? `<div class="small">${CAM_NOTE[it.id]}</div>` : ''}
@@ -297,7 +299,7 @@ function renderItems(){
               <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
               <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
             </select>
-            ${src === 'lib' ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
+            ${libOpen ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
               `<button type="button" data-lib="${n}" aria-pressed="${it.icon === 'lib:'+n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
             ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
           ` : ''}
@@ -318,14 +320,18 @@ function renderItems(){
 
       const sel = r.querySelector('[data-src]');
       if(sel) sel.addEventListener('change', () => {
-        if(sel.value === 'default') it.icon = 'default';
-        else if(sel.value === 'lib') it.icon = 'lib:' + (lib[0] || 'ic_apps');
-        else it.icon = 'custom';
+        if(sel.value === 'default') { it.icon = 'default'; openLib.delete(uid); }
+        else if(sel.value === 'lib') {
+          if(!it.icon.startsWith('lib:')) it.icon = 'lib:' + (lib[0] || 'ic_apps');
+          openLib.add(uid);
+        }
+        else { it.icon = 'custom'; openLib.delete(uid); }
         save(); renderItems();
       });
 
       r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
         it.icon = 'lib:' + b.dataset.lib;
+        openLib.delete(uid);   // fecha a biblioteca depois de escolher
         save(); renderItems();
       }));
 

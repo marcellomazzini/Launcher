@@ -11,6 +11,8 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -61,30 +63,42 @@ class CarSettingsActivity : Activity() {
         })
         root.addView(hint("As alterações valem ao tocar em Salvar."))
 
-        val c1 = card("Motorista e clima")
+        val c1 = card("Seus dados")
         c1.addView(label("Nome do motorista"))
         driverEdit = edit(cfg.driver)
+        watch(driverEdit)
         c1.addView(driverEdit)
         c1.addView(label("Nome da marca (aparece se não houver logotipo)"))
         brandEdit = edit(cfg.brand)
+        watch(brandEdit)
         c1.addView(brandEdit)
         c1.addView(label("Cidade (para o clima)"))
         cityEdit = edit(cfg.city)
+        watch(cityEdit)
         c1.addView(cityEdit)
         c1.addView(hint("Sem internet, o clima fica oculto na tela inicial."))
+        c1.addView(label("Imagens"))
+        c1.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
+        c1.addView(ghostButton("Trocar foto do carro") { pick("car") })
+        c1.addView(ghostButton("Trocar logotipo") { pick("logo") })
+        c1.addView(ghostButton("Trocar imagem do mapa") { pick("map") })
+        c1.addView(ghostButton("Voltar para imagem original do mapa") {
+            File(filesDir, "map.jpg").delete()
+            toast("Mapa voltou para a imagem original")
+            scheduleAutoSave()
+        })
+        val mapSize = getSharedPreferences("launcher_ui", MODE_PRIVATE).getString("map_size", null)
+        c1.addView(hint(
+            if (mapSize != null) "Tamanho do mapa: ${mapSize.replace("x", " x ")} px. A imagem é recortada para preencher o espaço."
+            else "Tamanho do mapa: abra a tela inicial uma vez para medir o espaço."
+        ))
         root.addView(c1)
 
-        val c2 = card("Topo, lateral e rodapé")
+        val c2 = card("")
         editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         c2.addView(editor)
         root.addView(c2)
         renderEditor()
-
-        val c3 = card("Fotos")
-        c3.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
-        c3.addView(ghostButton("Trocar foto do carro") { pick("car") })
-        c3.addView(ghostButton("Trocar logotipo") { pick("logo") })
-        root.addView(c3)
 
         val ip = ConfigServer.localIp() ?: "IP-da-central"
         val url = "http://$ip:8080"
@@ -104,11 +118,22 @@ class CarSettingsActivity : Activity() {
         })
         root.addView(c4)
 
-        root.addView(button("Salvar") { save() })
-
-        setContentView(ScrollView(this).apply {
+        // Salvar fica fixo no rodape; so a lista rola
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(root)
+        }
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            setPadding(dp(20), dp(10), dp(20), dp(14))
+            addView(button("Salvar") { save() })
+        }
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(footer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         })
     }
 
@@ -118,18 +143,29 @@ class CarSettingsActivity : Activity() {
         editor.removeAllViews()
         nameEdits.clear()
         visChecks.clear()
-        section("Topo", cfg.top)
-        section("Lateral", cfg.side)
-        section("Rodapé", cfg.bottom)
+        section("Topo", cfg.top.sortedBy { it.order })
+        section("Aplicativos", cfg.side.sortedBy { it.order })
+        section("Rodapé", bottomItems(cfg.bottom))
     }
 
     private fun section(title: String, items: List<LauncherConfig.Item>) {
         editor.addView(label(title))
-        items.sortedBy { it.order }.forEach { item -> editor.addView(itemRow(item)) }
+        items.forEach { item -> editor.addView(itemRow(item)) }
+    }
+
+    /** Rodape na tela de ajustes: sem o item Volume (nao tem icone) e Volume - e Volume + por ultimo. */
+    private fun bottomItems(items: List<LauncherConfig.Item>): List<LauncherConfig.Item> =
+        items.filter { it.id != "volume_level" }
+            .sortedWith(compareBy<LauncherConfig.Item>({ rankBottom(it.id) }, { it.order }))
+
+    private fun rankBottom(id: String): Int = when (id) {
+        "vol_minus" -> 1
+        "vol_plus" -> 2
+        else -> 0
     }
 
     private fun itemRow(item: LauncherConfig.Item): View {
-        val movable = item.id !in SYS_IDS
+        val movable = item.id !in VOLUME_IDS
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = panel(0xFF0A0A0A.toInt(), LINE, 12)
@@ -144,8 +180,9 @@ class CarSettingsActivity : Activity() {
         val nameEdit = edit(item.label)
         nameEdit.contentDescription = "Nome de ${item.label}"
         nameEdits.add(item to nameEdit)
+        watch(nameEdit)
         top.addView(nameEdit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (movable) {
+        if (item.id !in SYS_IDS) {
             val cb = CheckBox(this).apply {
                 text = "Mostrar"
                 setTextColor(Color.WHITE)
@@ -153,6 +190,7 @@ class CarSettingsActivity : Activity() {
                 buttonTintList = ColorStateList.valueOf(ACCENT)
                 isChecked = item.visible
             }
+            cb.setOnCheckedChangeListener { _, _ -> scheduleAutoSave() }
             visChecks.add(item to cb)
             top.addView(cb)
         }
@@ -185,15 +223,20 @@ class CarSettingsActivity : Activity() {
 
     private fun move(item: LauncherConfig.Item, dir: Int) {
         captureEdits()
-        val group = if (cfg.side.any { it.id == item.id }) cfg.side else cfg.bottom
-        // Só troca de lugar com outro item movel do mesmo grupo
-        val movable = group.filter { it.id !in SYS_IDS }.sortedBy { it.order }
+        val group = when {
+            cfg.top.any { it.id == item.id } -> cfg.top
+            cfg.side.any { it.id == item.id } -> cfg.side
+            else -> cfg.bottom
+        }
+        // Só troca de lugar com outro item do mesmo grupo (volume fica fixo)
+        val movable = group.filter { it.id !in VOLUME_IDS }.sortedBy { it.order }
         val idx = movable.indexOfFirst { it.id == item.id }
         val other = movable.getOrNull(idx + dir) ?: return
         val tmp = item.order
         item.order = other.order
         other.order = tmp
         renderEditor()
+        scheduleAutoSave()
     }
 
     private fun iconLabel(item: LauncherConfig.Item): String =
@@ -208,6 +251,7 @@ class CarSettingsActivity : Activity() {
             .setItems(options) { _, which ->
                 item.icon = if (which == 0) "default" else "lib:${names[which - 1]}"
                 renderEditor()
+                scheduleAutoSave()
             }
             .show()
     }
@@ -251,6 +295,7 @@ class CarSettingsActivity : Activity() {
                 it.type = "app"
             }
             renderEditor()
+            scheduleAutoSave()
             return
         }
         if (requestCode != REQ_PICK || resultCode != RESULT_OK) return
@@ -265,6 +310,12 @@ class CarSettingsActivity : Activity() {
             val bmp: Bitmap = BitmapFactory.decodeByteArray(
                 bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }
             ) ?: return
+            if (kind == "map") {
+                // Mapa e foto comum: sem tirar o fundo, salvo em JPEG
+                FileOutputStream(File(filesDir, "map.jpg")).use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                Toast.makeText(this, "Imagem salva", Toast.LENGTH_SHORT).show()
+                return
+            }
             val name = if (kind == "car") "car.png" else "logo.png"
             // Mesmo tratamento do painel do celular: borda de cor única vira transparente
             val out = ConfigServer(this).keyBackground(bmp)
@@ -277,22 +328,52 @@ class CarSettingsActivity : Activity() {
 
     // ---------- Salvar ----------
 
-    private fun save() {
+    private val autoSaveRunnable = Runnable { writeConfig() }
+
+    private fun scheduleAutoSave() {
+        handler.removeCallbacks(autoSaveRunnable)
+        handler.postDelayed(autoSaveRunnable, 700L)
+    }
+
+    private fun watch(e: EditText) {
+        e.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = scheduleAutoSave()
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+    }
+
+    /** Grava tudo o que esta na tela. Chamado pelo autosave, ao sair da tela e pelo botao Salvar. */
+    private fun writeConfig(): Boolean {
         captureEdits()
         cfg.driver = driverEdit.text.toString().trim()
         cfg.brand = brandEdit.text.toString().trim()
         val newCity = cityEdit.text.toString().trim()
-        val cityChanged = newCity != cfg.city
-        cfg.city = newCity
-        if (cityChanged) {
+        if (newCity != cfg.city) {
+            cfg.city = newCity
             cfg.lat = null
             cfg.lon = null
         }
         LauncherStore.save(this, cfg)
+        return true
+    }
 
-        if (cityChanged && newCity.isNotEmpty()) {
+    override fun onPause() {
+        handler.removeCallbacks(autoSaveRunnable)
+        writeConfig()
+        super.onPause()
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private fun save() {
+        handler.removeCallbacks(autoSaveRunnable)
+        writeConfig()
+        val cityNow = cfg.city
+
+        if (cityNow.isNotEmpty() && (cfg.lat == null || cfg.lon == null)) {
             Thread {
-                val geo = Geo.lookup(newCity)
+                val geo = Geo.lookup(cityNow)
                 val c = LauncherStore.load(this)
                 if (geo != null) {
                     c.lat = geo.first
@@ -345,7 +426,7 @@ class CarSettingsActivity : Activity() {
         setPadding(dp(16), dp(14), dp(16), dp(16))
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(14) }
-        addView(TextView(this@CarSettingsActivity).apply {
+        if (title.isNotEmpty()) addView(TextView(this@CarSettingsActivity).apply {
             text = title
             setTextColor(Color.WHITE)
             textSize = 18f
@@ -436,6 +517,7 @@ class CarSettingsActivity : Activity() {
         private val LINE = 0xFF262626.toInt()
         private val MUTED = 0xFFB3B3B3.toInt()
         private const val REQ_APP = 702
+        private val VOLUME_IDS = setOf("vol_minus", "volume_level", "vol_plus")
         private val SYS_IDS = setOf(
             "wifi", "bluetooth", "launcher_settings",
             "vol_minus", "volume_level", "vol_plus", "settings", "all_apps"
