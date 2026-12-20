@@ -271,8 +271,18 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     private fun image(rest: String, out: OutputStream) {
         when {
             rest == "logo" -> sendFileOr404(out, File(ctx.filesDir, "logo.png"))
-            rest == "car" -> sendFileOr404(out, File(ctx.filesDir, "car.png"))
-            rest == "wallpaper" -> sendFileOr404(out, File(ctx.filesDir, WALLPAPER_FILE), "image/jpeg")
+            rest == "car" -> {
+                val f = File(ctx.filesDir, "car.png")
+                if (f.exists()) sendFileOr404(out, f) else sendResource(out, "renegade")
+            }
+            rest == "wallpaper" -> {
+                val f = File(ctx.filesDir, WALLPAPER_FILE)
+                if (f.exists()) sendFileOr404(out, f, "image/jpeg") else sendResource(out, "wallpaper_default")
+            }
+            rest == "map" -> {
+                val f = File(ctx.filesDir, "map.jpg")
+                if (f.exists()) sendFileOr404(out, f, "image/jpeg") else sendResource(out, "map_card")
+            }
             rest.startsWith("icon/") -> {
                 val id = rest.removePrefix("icon/")
                 if (ID_RE.matches(id)) sendFileOr404(out, File(ctx.filesDir, "icons/$id.png")) else send404(out)

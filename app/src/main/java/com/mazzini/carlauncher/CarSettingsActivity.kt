@@ -49,6 +49,8 @@ class CarSettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cfg = LauncherStore.load(this)
+        // Abertura pela tela inicial (segurar o carro): ja abre a escolha da imagem
+        intent.getStringExtra("pick")?.let { if (it == "car" || it == "logo" || it == "map") pick(it) }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
@@ -112,6 +113,7 @@ class MainActivity : Activity() {
         logoImage = findViewById(R.id.logoImage)
         logoText = findViewById(R.id.logoText)
         clockText = findViewById(R.id.clockText)
+        clockText.setTextColor(0xFF00FFFF.toInt())   // mesma cor do velocimetro
         dateText = findViewById(R.id.dateText)
         weatherBox = findViewById(R.id.weatherBox)
         weatherTemp = findViewById(R.id.weatherTemp)
@@ -242,19 +244,45 @@ class MainActivity : Activity() {
         } else {
             getDrawable(R.drawable.wallpaper_default)
         }
+        // Brilho ajustado no painel: 100 = original; abaixo escurece (preto), acima clareia (branco)
+        val b = cfg.wallBright
+        val bg = rootLayout.background
+        if (bg != null) {
+            when {
+                b < 100 -> bg.setColorFilter(android.graphics.PorterDuffColorFilter(
+                    Color.argb(((100 - b) * 2.55f).toInt(), 0, 0, 0), android.graphics.PorterDuff.Mode.SRC_OVER))
+                b > 100 -> bg.setColorFilter(android.graphics.PorterDuffColorFilter(
+                    Color.argb(((b - 100) * 2.55f).toInt(), 255, 255, 255), android.graphics.PorterDuff.Mode.SRC_OVER))
+                else -> bg.clearColorFilter()
+            }
+        }
     }
 
     private fun applyCar() {
         val custom = File(filesDir, "car.png").takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
-        if (custom != null) {
-            carImage.setImageBitmap(custom)
-            // Foto enviada costuma ficar clara demais na tela: escurece um pouco
-            carImage.colorFilter = android.graphics.PorterDuffColorFilter(0xFFB0B0B0.toInt(), android.graphics.PorterDuff.Mode.MULTIPLY)
-        } else {
-            carImage.setImageResource(R.drawable.renegade)
-            carImage.colorFilter = null
+        // Recorta as bordas transparentes: o carro passa a ocupar a altura toda, alinhado com o velocimetro
+        val src = custom ?: BitmapFactory.decodeResource(resources, R.drawable.renegade)
+        carImage.setImageBitmap(trimTransparent(src))
+        carImage.colorFilter = null
+    }
+
+    private fun trimTransparent(src: Bitmap): Bitmap {
+        val w = src.width
+        val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        var minX = w; var minY = h; var maxX = -1; var maxY = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            if ((px[y * w + x] ushr 24) > 16) {
+                if (x < minX) minX = x
+                if (x > maxX) maxX = x
+                if (y < minY) minY = y
+                if (y > maxY) maxY = y
+            }
         }
+        if (maxX < 0) return src
+        return Bitmap.createBitmap(src, minX, minY, maxX - minX + 1, maxY - minY + 1)
     }
 
     private fun applyMap() {
@@ -283,7 +311,7 @@ class MainActivity : Activity() {
             if (item.type == "volume_level") {
                 val tv = TextView(this)
                 tv.gravity = Gravity.CENTER
-                tv.setTextColor(0xFFFFFFFF.toInt())
+                tv.setTextColor(0xFF00FFFF.toInt())   // mesma cor do velocimetro
                 tv.textSize = 60f
                 tv.typeface = Typeface.DEFAULT_BOLD
                 volLevel = tv
@@ -308,6 +336,9 @@ class MainActivity : Activity() {
     private fun makeIcon(item: LauncherConfig.Item, pad: Int): ImageView {
         val iv = ImageView(this)
         iv.setImageDrawable(iconDrawable(item))
+        if (item.id == "vol_minus" || item.id == "vol_plus") {
+            iv.setColorFilter(0xFF00FFFF.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)  // cor do velocimetro
+        }
         iv.scaleType = ImageView.ScaleType.FIT_CENTER
         iv.contentDescription = item.label
         iv.setPadding(pad, pad, pad, pad)
@@ -582,6 +613,17 @@ class MainActivity : Activity() {
             if (!AppConfig.launch(this, target)) toast("Segure o mapa e escolha o app de mapas")
         }
         // Segurar o mapa escolhe o app que abre ao tocar (ex.: mapa offline ou Waze)
+        // Segurar a imagem do carro pergunta se quer trocar
+        carImage.setOnLongClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Trocar a imagem do carro?")
+                .setPositiveButton("Trocar") { _, _ ->
+                    startActivity(Intent(this, CarSettingsActivity::class.java).putExtra("pick", "car"))
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            true
+        }
         mapCard.setOnLongClickListener {
             startActivity(Intent(this, AppPickerActivity::class.java).putExtra("slot", "map"))
             true

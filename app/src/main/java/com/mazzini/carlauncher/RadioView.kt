@@ -91,7 +91,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         textSize = 56 * d
     }
     private val fmLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = muted
+        color = Color.WHITE
         textAlign = Paint.Align.LEFT
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         textSize = 20 * d
@@ -101,7 +101,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         strokeWidth = 5 * d
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        color = Color.parseColor("#e0e0e0")
+        color = Color.WHITE
     }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL

@@ -10,6 +10,7 @@ import java.io.File
 data class LauncherConfig(
     var driver: String = "",
     var brand: String = "",
+    var wallBright: Int = 50,   // brilho do papel de parede: 100 = original, <100 escurece, >100 clareia
     var city: String = "",
     var lat: Double? = null,
     var lon: Double? = null,
@@ -150,6 +151,7 @@ object LauncherStore {
         return LauncherConfig(
             driver = o.optString("driver", d.driver),
             brand = o.optString("brand", d.brand),
+            wallBright = o.optInt("wallBright", d.wallBright).coerceIn(0, 200),
             city = o.optString("city", ""),
             lat = o.optDouble("lat", Double.NaN).takeUnless { it.isNaN() },
             lon = o.optDouble("lon", Double.NaN).takeUnless { it.isNaN() },
@@ -192,6 +194,7 @@ object LauncherStore {
     fun toJson(c: LauncherConfig): JSONObject = JSONObject()
         .put("driver", c.driver)
         .put("brand", c.brand)
+        .put("wallBright", c.wallBright)
         .put("city", c.city)
         .put("lat", c.lat ?: JSONObject.NULL)
         .put("lon", c.lon ?: JSONObject.NULL)
