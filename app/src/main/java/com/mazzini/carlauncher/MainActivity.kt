@@ -615,7 +615,7 @@ class MainActivity : Activity() {
         // Segurar o mapa escolhe o app que abre ao tocar (ex.: mapa offline ou Waze)
         // Segurar a imagem do carro pergunta se quer trocar
         carImage.setOnLongClickListener {
-            AlertDialog.Builder(this)
+            android.app.AlertDialog.Builder(this)
                 .setTitle("Trocar a imagem do carro?")
                 .setPositiveButton("Trocar") { _, _ ->
                     startActivity(Intent(this, CarSettingsActivity::class.java).putExtra("pick", "car"))
