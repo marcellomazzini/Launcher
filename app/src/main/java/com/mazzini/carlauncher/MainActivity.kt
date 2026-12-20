@@ -480,22 +480,31 @@ class MainActivity : Activity() {
     /** Volume em escala de 0 a 40 (como a barra da multimidia). Converte para o indice real do Android. */
     private fun changeVolume(dir: Int) {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val shown = volumeShown(max)
-        val target = (shown + dir).coerceIn(0, VOL_STEPS)
+        val target = (volumeShown() + dir).coerceIn(0, VOL_STEPS)
         val index = Math.round(target * max / VOL_STEPS.toFloat())
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, AudioManager.FLAG_SHOW_UI)
+        try {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, AudioManager.FLAG_SHOW_UI)
+        } catch (e: Exception) { }
+        updateVolume()
     }
 
-    private fun volumeShown(max: Int): Int {
+    /** Volume lido do aparelho, na escala 0 a 40. Null quando a central nao informa o volume. */
+    private fun detectVolume(): Int? = try {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        return Math.round(cur * VOL_STEPS / max.toFloat())
+        if (max > 0 && cur >= 0) Math.round(cur * VOL_STEPS / max.toFloat()) else null
+    } catch (e: Exception) {
+        null
     }
+
+    /** Sem leitura valida mostra 5; a leitura e tentada de novo a cada atualizacao (500 ms). */
+    private fun volumeShown(): Int = detectVolume() ?: VOL_FALLBACK
 
     private fun updateVolume() {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        volLevel?.text = volumeShown(max).toString()
+        volLevel?.text = volumeShown().toString()
     }
     private val VOL_STEPS = 40
+    private val VOL_FALLBACK = 5
 
     // ---------- Relogio, data, saudacao ----------
     private fun updateClock() {

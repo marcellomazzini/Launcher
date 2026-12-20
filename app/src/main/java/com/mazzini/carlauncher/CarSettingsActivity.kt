@@ -41,6 +41,7 @@ class CarSettingsActivity : Activity() {
     private lateinit var cityEdit: EditText
     private lateinit var brandEdit: EditText
     private lateinit var editor: LinearLayout
+    private lateinit var imagesBox: LinearLayout
     private val nameEdits = mutableListOf<Pair<LauncherConfig.Item, EditText>>()
     private val visChecks = mutableListOf<Pair<LauncherConfig.Item, CheckBox>>()
     private var pendingKind: String? = null
@@ -59,12 +60,42 @@ class CarSettingsActivity : Activity() {
             setPadding(dp(20), dp(20), dp(20), dp(28))
             setBackgroundColor(Color.BLACK)
         }
-        root.addView(TextView(this).apply {
+        // Cabecalho: titulo a esquerda e QR code pequeno a direita, na mesma linha
+        val ip = ConfigServer.localIp() ?: "IP-da-central"
+        val url = "http://$ip:8080"
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
             text = "Ajustes da central"
             setTextColor(Color.WHITE)
             textSize = 26f
             typeface = AppFont.regular()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val qrBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
+        }
+        qrBox.addView(TextView(this).apply {
+            text = "Ajustar pelo celular"
+            setTextColor(MUTED)
+            textSize = 11f
+            typeface = AppFont.light()
         })
+        qrBox.addView(ImageView(this).apply {
+            setImageBitmap(qrBitmap(url, dp(96)))
+            contentDescription = "Código QR com o endereço $url"
+            layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { topMargin = dp(4) }
+        })
+        qrBox.addView(TextView(this).apply {
+            text = url
+            setTextColor(MUTED)
+            textSize = 11f
+            typeface = AppFont.light()
+        })
+        header.addView(qrBox)
+        root.addView(header)
         root.addView(hint("As alterações valem ao tocar em Salvar."))
 
         val c1 = card("Seus dados")
@@ -83,14 +114,9 @@ class CarSettingsActivity : Activity() {
         c1.addView(hint("Sem internet, o clima fica oculto na tela inicial."))
         c1.addView(label("Imagens"))
         c1.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
-        c1.addView(ghostButton("Trocar foto do carro") { pick("car") })
-        c1.addView(ghostButton("Trocar logotipo") { pick("logo") })
-        c1.addView(ghostButton("Trocar imagem do mapa") { pick("map") })
-        c1.addView(ghostButton("Voltar para imagem original do mapa") {
-            File(filesDir, "map.jpg").delete()
-            toast("Mapa voltou para a imagem original")
-            scheduleAutoSave()
-        })
+        imagesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        c1.addView(imagesBox)
+        renderImages()
         val mapSize = getSharedPreferences("launcher_ui", MODE_PRIVATE).getString("map_size", null)
         c1.addView(hint(
             if (mapSize != null) "Tamanho do mapa: ${mapSize.replace("x", " x ")} px. A imagem é recortada para preencher o espaço."
@@ -103,24 +129,6 @@ class CarSettingsActivity : Activity() {
         c2.addView(editor)
         root.addView(c2)
         renderEditor()
-
-        val ip = ConfigServer.localIp() ?: "IP-da-central"
-        val url = "http://$ip:8080"
-        val c4 = card("Ajustar pelo celular")
-        c4.addView(hint("Escaneie o código com a câmera do celular, ou digite o endereço abaixo."))
-        c4.addView(ImageView(this).apply {
-            setImageBitmap(qrBitmap(url, dp(240)))
-            contentDescription = "Código QR com o endereço $url"
-            layoutParams = LinearLayout.LayoutParams(dp(240), dp(240)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) }
-        })
-        c4.addView(TextView(this).apply {
-            text = url
-            setTextColor(Color.WHITE)
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
-        })
-        root.addView(c4)
 
         // Salvar fica fixo no rodape; so a lista rola
         val scroll = ScrollView(this).apply {
@@ -280,6 +288,81 @@ class CarSettingsActivity : Activity() {
         }
     }
 
+    // ---------- Imagens: linhas com miniatura e botoes Trocar | Padrao ----------
+
+    private fun renderImages() {
+        imagesBox.removeAllViews()
+        imagesBox.addView(imageRow("Logotipo", "logo"))
+        imagesBox.addView(imageRow("Foto do Carro", "car"))
+        imagesBox.addView(imageRow("Capa Mapa", "map"))
+    }
+
+    private fun imageRow(title: String, kind: String): View {
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(0xFF0A0A0A.toInt(), LINE, 12)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(10) }
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        // Miniatura da imagem que esta selecionada (personalizada ou padrao)
+        top.addView(ImageView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Miniatura de $title"
+            thumbBitmap(kind)?.let { setImageBitmap(it) }
+        }, LinearLayout.LayoutParams(dp(96), dp(60)))
+        top.addView(TextView(this).apply {
+            text = title
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = AppFont.bold()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) })
+        wrap.addView(top)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        actions.addView(smallButton("Trocar") { pick(kind) }, weighted())
+        actions.addView(smallButton("Padrão") { resetImage(kind) }, weighted())
+        wrap.addView(actions)
+        return wrap
+    }
+
+    /** Miniatura pequena da imagem atual: arquivo personalizado, ou o padrao se nao houver. */
+    private fun thumbBitmap(kind: String): Bitmap? {
+        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+        return when (kind) {
+            "logo" -> File(filesDir, "logo.png").takeIf { it.exists() && !File(filesDir, ConfigServer.LOGO_REMOVED).exists() }
+                ?.let { BitmapFactory.decodeFile(it.path, opts) }
+            "car" -> File(filesDir, "car.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path, opts) }
+                ?: BitmapFactory.decodeResource(resources, R.drawable.renegade, opts)
+            "map" -> File(filesDir, "map.jpg").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path, opts) }
+                ?: BitmapFactory.decodeResource(resources, R.drawable.map_card, opts)
+            else -> null
+        }
+    }
+
+    /** Padrao: volta a imagem original. Logotipo padrao = sem logotipo (mostra o nome da marca). */
+    private fun resetImage(kind: String) {
+        when (kind) {
+            "logo" -> {
+                File(filesDir, "logo.png").delete()
+                File(filesDir, ConfigServer.LOGO_REMOVED).createNewFile()
+            }
+            "car" -> File(filesDir, "car.png").delete()
+            "map" -> File(filesDir, "map.jpg").delete()
+        }
+        renderImages()
+        scheduleAutoSave()
+        toast("Voltou para o padrão")
+    }
+
     // ---------- Fotos ----------
 
     private fun pick(kind: String) {
@@ -317,6 +400,8 @@ class CarSettingsActivity : Activity() {
             if (kind == "map") {
                 // Mapa e foto comum: sem tirar o fundo, salvo em JPEG
                 FileOutputStream(File(filesDir, "map.jpg")).use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                renderImages()
+                scheduleAutoSave()
                 Toast.makeText(this, "Imagem salva", Toast.LENGTH_SHORT).show()
                 return
             }
@@ -324,6 +409,10 @@ class CarSettingsActivity : Activity() {
             // Mesmo tratamento do painel do celular: borda de cor única vira transparente
             val out = ConfigServer(this).keyBackground(bmp)
             FileOutputStream(File(filesDir, name)).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // Logotipo novo volta a aparecer (remove a marca de "sem logotipo")
+            if (kind == "logo") File(filesDir, ConfigServer.LOGO_REMOVED).delete()
+            renderImages()
+            scheduleAutoSave()
             Toast.makeText(this, "Imagem salva", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Não foi possível usar essa imagem", Toast.LENGTH_SHORT).show()
