@@ -32,6 +32,26 @@ class FmRadioClient(
     private var remote: IBinder? = null
     private var bound = false
 
+    // Le a frequencia do radio a cada segundo: o numero acompanha a troca de favorita mesmo sem callback
+    private val poll = object : Runnable {
+        override fun run() {
+            worker.execute {
+                try {
+                    val f = getFreq()
+                    if (f > 0) {
+                        deliver(f)
+                        // Nome da emissora pela propria frequencia (nao depende do callback RDS)
+                        val ps = getPSText(f)
+                        if (ps.isNotBlank()) main.post { onStation(ps.trim()) }
+                    }
+                } catch (e: Exception) {
+                    // servico fora do ar: tenta de novo no proximo ciclo
+                }
+            }
+            main.postDelayed(this, 1000L)
+        }
+    }
+
     // Recebe as mudancas de frequencia enviadas pelo servico de radio
     private val callback = object : Binder() {
         init { attachInterface(null, DESC_CB) }
@@ -82,6 +102,8 @@ class FmRadioClient(
                     Log.w(TAG, "Falha ao abrir o rádio: ${e.message}")
                 }
             }
+            main.removeCallbacks(poll)
+            main.post(poll)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -89,8 +111,25 @@ class FmRadioClient(
         }
     }
 
+    /**
+     * Liga o chip FM pelo servico do app de radio (o app nao precisa estar aberto).
+     * Mandar o extra "fmradio.freq.valid" faz o FmService ligar o radio na frequencia salva,
+     * se ele ja nao estiver ligado.
+     */
+    private fun wakeRadio() {
+        try {
+            val i = Intent().setClassName(RADIO_PKG, RADIO_SERVICE)
+                .putExtra(FM_FREQ_VALID, 1)
+                .putExtra("rssi", -60)
+            ctx.startService(i)
+        } catch (e: Exception) {
+            Log.w(TAG, "Falha ao ligar o rádio: ${e.message}")
+        }
+    }
+
     /** Conecta ao servico do radio. Sem o servico, nao faz nada. */
     fun start() {
+        wakeRadio()
         if (bound) return
         val intent = Intent(ACTION).setPackage(SERVICE_PKG)
         bound = try {
@@ -102,6 +141,7 @@ class FmRadioClient(
 
     fun stop() {
         if (!bound) return
+        main.removeCallbacks(poll)
         try { ctx.unbindService(conn) } catch (e: Exception) { }
         bound = false
         remote = null
@@ -159,6 +199,23 @@ class FmRadioClient(
         }
     }
 
+    /** Nome da emissora (PS do RDS) na frequencia dada, em 10 kHz. Transacao 22 de IRadio. */
+    private fun getPSText(freq10k: Int): String {
+        val r = remote ?: return ""
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(DESC_IRADIO)
+            data.writeInt(freq10k)
+            r.transact(TX_GET_PS, data, reply, 0)
+            reply.readException()
+            return reply.readString() ?: ""
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
     private fun deliver(freq10k: Int) {
         val mhz = freq10k / 100f
         main.post { onFreq(mhz) }
@@ -173,6 +230,10 @@ class FmRadioClient(
         private const val TX_OPEN = 1
         private const val TX_SET_FREQ = 3
         private const val TX_GET_FREQ = 4
+        private const val TX_GET_PS = 22
+        private const val RADIO_PKG = "com.jancar.radio"
+        private const val RADIO_SERVICE = "com.jancar.radio.FmService"
+        private const val FM_FREQ_VALID = "fmradio.freq.valid"
         private const val CB_ON_SET_FREQ = 1
         private const val CB_ON_FREQ_CHANGED = 4
         private const val CB_RDS_PS = 21

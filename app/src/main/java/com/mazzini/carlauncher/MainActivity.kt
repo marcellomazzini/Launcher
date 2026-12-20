@@ -472,19 +472,35 @@ class MainActivity : Activity() {
                 // Mesmo atalho "Tela apagada" da barra oculta do sistema: apaga so a luz da tela (ISystem.closeBackLight)
                 "screen_off" -> if (systemClient?.closeBackLight() != true) toast("Tela apagada indisponível")
                 "all_apps" -> startActivity(Intent(this, AllAppsActivity::class.java))
-                // Otimizacao: abre a tela de limpeza do sistema do carro (mesma que o botao do sistema abre)
-                "optimize" -> try {
-                    startActivity(Intent().setComponent(android.content.ComponentName(
-                        "com.android.systemui", "com.android.systemui.jancar.CleanActivity")))
-                } catch (e: Exception) {
-                    toast("Otimização indisponível")
-                }
+                // Otimizacao: fecha os apps que estao em segundo plano (a limpeza nativa do sistema nao e acessivel do launcher)
+                "optimize" -> optimizeMemory()
                 "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
             // Os botoes mandam o mesmo comando que o botao fisico; o numero da tela vem do callback do carro
             "volume_minus" -> audioClient?.control(false)
             "volume_plus" -> audioClient?.control(true)
         }
+    }
+
+    /**
+     * Fecha os apps em segundo plano. Nao mexe no launcher, no sistema nem nos servicos do carro.
+     * Nao apaga cache (exige permissao de sistema).
+     */
+    private fun optimizeMemory() {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val procs = am.runningAppProcesses ?: emptyList()
+        var closed = 0
+        for (p in procs) {
+            if (p.importance < android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_BACKGROUND) continue
+            val pkgs = p.pkgList ?: continue
+            for (pkg in pkgs) {
+                if (pkg == packageName) continue
+                if (pkg.startsWith("com.android.") || pkg.startsWith("com.jancar.") || pkg == "android") continue
+                am.killBackgroundProcesses(pkg)
+                closed++
+            }
+        }
+        toast(if (closed > 0) "$closed apps fechados" else "Nenhum app em segundo plano")
     }
 
     /** Ultimo valor da barra de volume do carro (o mesmo numero que aparece no carro). */
@@ -641,7 +657,18 @@ class MainActivity : Activity() {
         val radioPrefs = getSharedPreferences("radio", MODE_PRIVATE)
         radioView.setFrequency(radioPrefs.getFloat("freq", 100.9f))
         // Conecta ao servico do radio da central: mostra a frequencia real e manda as trocas pelas setas
-        radioClient = FmRadioClient(this, { f -> radioView.setFrequency(f) }, { name -> radioView.stationName = name })
+        // Nome da estacao guardado por frequencia: quando o radio esta desligado, mostra o ultimo nome recebido
+        val namePrefs = getSharedPreferences("radio_names", MODE_PRIVATE)
+        fun nameKey(f: Float) = "n" + Math.round(f * 10f).toString()
+        radioClient = FmRadioClient(this,
+            { f ->
+                radioView.setFrequency(f)
+                namePrefs.getString(nameKey(f), null)?.let { radioView.stationName = it }
+            },
+            { name ->
+                radioView.stationName = name
+                namePrefs.edit().putString(nameKey(radioView.frequency), name).apply()
+            })
         // Volume: liga aos botoes de volume do carro, mesmo caminho do botao fisico
         audioClient = AudioClient(this) { v, m -> onCarVolume(v, m) }
         radioView.onFrequencyChanged = { f ->
