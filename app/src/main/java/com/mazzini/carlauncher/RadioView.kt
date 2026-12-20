@@ -39,6 +39,10 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     var onFrequencyChanged: ((Float) -> Unit)? = null
     /** Chamado quando o usuario toca no meio do widget (abre o app de radio). */
     var onOpen: (() -> Unit)? = null
+    /** Seta esquerda: volta na lista de favoritas do app de radio. Retorna false se nao conseguiu (cai no passo de frequencia). */
+    var onPrev: (() -> Boolean)? = null
+    /** Seta direita: avanca na lista de favoritas do app de radio. Retorna false se nao conseguiu (cai no passo de frequencia). */
+    var onNext: (() -> Boolean)? = null
 
     // GIF animado do equalizador (Android 8.1 nao anima GIF em ImageView; Movie funciona)
     private val movie: Movie? = try {
@@ -140,8 +144,8 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
                 if (abs(e.x - downX) > 20 * d) return true
                 val third = width / 3f
                 when {
-                    e.x < third -> step(-0.1f)
-                    e.x > width - third -> step(0.1f)
+                    e.x < third -> { if (onPrev?.invoke() != true) step(-0.1f) }
+                    e.x > width - third -> { if (onNext?.invoke() != true) step(0.1f) }
                     else -> { performClick() }
                 }
                 return true

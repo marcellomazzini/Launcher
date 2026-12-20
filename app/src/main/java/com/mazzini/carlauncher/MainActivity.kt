@@ -169,6 +169,10 @@ class MainActivity : Activity() {
         hideSystemBars()
         registerReceiver(volumeReceiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
         updateVolume()
+        radioClient?.start()
+        mediaClient?.start()
+        systemClient?.start()
+        audioClient?.start()
         handler.post(tick)
         handler.post(weatherTimer)
         handler.post(mediaTimer)
@@ -177,6 +181,10 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         try { unregisterReceiver(volumeReceiver) } catch (e: Exception) { }
+        radioClient?.stop()
+        mediaClient?.stop()
+        systemClient?.stop()
+        audioClient?.stop()
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTimer)
         handler.removeCallbacks(mediaTimer)
@@ -461,50 +469,37 @@ class MainActivity : Activity() {
                 }
             }
             "action" -> when (item.target) {
-                // Sem app escolhido ainda: segure o icone e escolha o atalho "Tela apagada"
-                "screen_off" -> toast("Segure o ícone e escolha o atalho Tela apagada")
+                // Mesmo atalho "Tela apagada" da barra oculta do sistema: apaga so a luz da tela (ISystem.closeBackLight)
+                "screen_off" -> if (systemClient?.closeBackLight() != true) toast("Tela apagada indisponível")
                 "all_apps" -> startActivity(Intent(this, AllAppsActivity::class.java))
+                // Otimizacao: abre a tela de limpeza do sistema do carro (mesma que o botao do sistema abre)
+                "optimize" -> try {
+                    startActivity(Intent().setComponent(android.content.ComponentName(
+                        "com.android.systemui", "com.android.systemui.jancar.CleanActivity")))
+                } catch (e: Exception) {
+                    toast("Otimização indisponível")
+                }
                 "launcher_settings" -> startActivity(Intent(this, CarSettingsActivity::class.java))
             }
-            "volume_minus" -> {
-                changeVolume(-1)
-                updateVolume()
-            }
-            "volume_plus" -> {
-                changeVolume(+1)
-                updateVolume()
-            }
+            // Os botoes mandam o mesmo comando que o botao fisico; o numero da tela vem do callback do carro
+            "volume_minus" -> audioClient?.control(false)
+            "volume_plus" -> audioClient?.control(true)
         }
     }
 
-    /** Volume em escala de 0 a 40 (como a barra da multimidia). Converte para o indice real do Android. */
-    private fun changeVolume(dir: Int) {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val target = (volumeShown() + dir).coerceIn(0, VOL_STEPS)
-        val index = Math.round(target * max / VOL_STEPS.toFloat())
-        try {
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, AudioManager.FLAG_SHOW_UI)
-        } catch (e: Exception) { }
+    /** Ultimo valor da barra de volume do carro (o mesmo numero que aparece no carro). */
+    private var shownVolume = 5
+    private var audioClient: AudioClient? = null
+
+    private fun onCarVolume(value: Int, max: Int) {
+        // Escala 0 a 40, igual a barra do carro
+        shownVolume = if (max > 0) Math.round(value * 40 / max.toFloat()) else value
         updateVolume()
     }
 
-    /** Volume lido do aparelho, na escala 0 a 40. Null quando a central nao informa o volume. */
-    private fun detectVolume(): Int? = try {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        if (max > 0 && cur >= 0) Math.round(cur * VOL_STEPS / max.toFloat()) else null
-    } catch (e: Exception) {
-        null
-    }
-
-    /** Sem leitura valida mostra 5; a leitura e tentada de novo a cada atualizacao (500 ms). */
-    private fun volumeShown(): Int = detectVolume() ?: VOL_FALLBACK
-
     private fun updateVolume() {
-        volLevel?.text = volumeShown().toString()
+        volLevel?.text = shownVolume.toString()
     }
-    private val VOL_STEPS = 40
-    private val VOL_FALLBACK = 5
 
     // ---------- Relogio, data, saudacao ----------
     private fun updateClock() {
@@ -618,6 +613,9 @@ class MainActivity : Activity() {
     private lateinit var playerTitle: TextView
     private lateinit var playerArtist: TextView
     private lateinit var radioView: RadioView
+    private var radioClient: FmRadioClient? = null
+    private var mediaClient: MediaClient? = null
+    private var systemClient: SystemClient? = null
     private lateinit var playerCover: ImageView
     private var lastArtUri: String? = null
     private lateinit var playerPrev: ImageView
@@ -642,8 +640,20 @@ class MainActivity : Activity() {
         radioView = findViewById(R.id.radioView)
         val radioPrefs = getSharedPreferences("radio", MODE_PRIVATE)
         radioView.setFrequency(radioPrefs.getFloat("freq", 100.9f))
-        radioView.onFrequencyChanged = { f -> radioPrefs.edit().putFloat("freq", f).apply() }
+        // Conecta ao servico do radio da central: mostra a frequencia real e manda as trocas pelas setas
+        radioClient = FmRadioClient(this, { f -> radioView.setFrequency(f) }, { name -> radioView.stationName = name })
+        // Volume: liga aos botoes de volume do carro, mesmo caminho do botao fisico
+        audioClient = AudioClient(this) { v, m -> onCarVolume(v, m) }
+        radioView.onFrequencyChanged = { f ->
+            radioPrefs.edit().putFloat("freq", f).apply()
+            radioClient?.setFreq(f)
+        }
         radioView.onOpen = { openRadioApp() }
+        // Setas do radio: trocam pelas favoritas salvas no app de radio (mesmo caminho do botao de midia do carro)
+        mediaClient = MediaClient(this)
+        systemClient = SystemClient(this)
+        radioView.onNext = { mediaClient?.next() == true }
+        radioView.onPrev = { mediaClient?.prev() == true }
 
         // Card de mapa: abre o app do item GPS da lateral
         mapCard = findViewById(R.id.mapCard)
