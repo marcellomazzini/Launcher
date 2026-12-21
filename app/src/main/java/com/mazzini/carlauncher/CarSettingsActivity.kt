@@ -49,6 +49,8 @@ class CarSettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Nao abre o teclado sozinho ao entrar (nenhum campo fica selecionado na abertura)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         AppFont.init(this)
         window.decorView.post { AppFont.apply(window.decorView) }
         cfg = LauncherStore.load(this)
@@ -166,10 +168,20 @@ class CarSettingsActivity : Activity() {
 
     // ---------- Lista de itens ----------
 
+    private var volCheck: CheckBox? = null
+
     private fun renderEditor() {
         editor.removeAllViews()
         nameEdits.clear()
         visChecks.clear()
+        // Esconde os botoes de volume do painel (para centrais de outras marcas que nao tem esse controle)
+        volCheck = CheckBox(this).apply {
+            text = "Mostrar botões de volume (- e +)"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            isChecked = cfg.all().any { it.id == "vol_minus" && it.visible }
+        }
+        editor.addView(volCheck)
         section("Topo", cfg.top.sortedBy { it.order })
         section("Aplicativos", cfg.side.sortedBy { it.order })
         section("Rodapé", bottomItems(cfg.bottom))
@@ -231,6 +243,16 @@ class CarSettingsActivity : Activity() {
         if (item.type == "app" || item.id == "screen_off") {
             actions.addView(smallButton("App: ${appLabel(item)}") { pickApp(item) }, weighted())
         }
+        // Configurar do rodape: volta ao app Ajustes padrao
+        if (item.id == "settings") {
+            actions.addView(smallButton("Padrão") {
+                captureEdits()
+                item.type = "app"
+                item.target = "com.android.settings/.Settings"
+                renderEditor()
+                scheduleAutoSave()
+            }, weighted())
+        }
         if (movable) {
             actions.addView(smallButton("▲") { move(item, -1) }.apply { contentDescription = "Mover ${item.label} para cima" }, fixed())
             actions.addView(smallButton("▼") { move(item, +1) }.apply { contentDescription = "Mover ${item.label} para baixo" }, fixed())
@@ -246,6 +268,7 @@ class CarSettingsActivity : Activity() {
             if (t.isNotEmpty()) item.label = t
         }
         visChecks.forEach { (item, cb) -> item.visible = cb.isChecked }
+        volCheck?.let { cb -> cfg.all().filter { it.id in VOLUME_IDS }.forEach { it.visible = cb.isChecked } }
     }
 
     private fun move(item: LauncherConfig.Item, dir: Int) {

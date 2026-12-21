@@ -33,6 +33,8 @@ class FmRadioClient(
     private var bound = false
     private var lastPs = ""
     private var lastFreq = -1
+    @Volatile private var active = false
+    @Volatile private var pendingFreq = -1
 
     // Le a frequencia do radio a cada segundo: o numero acompanha a troca de favorita mesmo sem callback
     private val poll = object : Runnable {
@@ -98,6 +100,12 @@ class FmRadioClient(
             worker.execute {
                 try {
                     open()
+                    // Troca de frequencia feita antes de conectar: aplica agora
+                    val wanted = pendingFreq
+                    if (wanted > 0) {
+                        pendingFreq = -1
+                        transactSetFreq(wanted)
+                    }
                     val freq = getFreq()
                     if (freq > 0) deliver(freq)
                 } catch (e: Exception) {
@@ -110,6 +118,9 @@ class FmRadioClient(
 
         override fun onServiceDisconnected(name: ComponentName?) {
             remote = null
+            bound = false
+            // Servico caiu: tenta conectar de novo em instantes, se o launcher ainda estiver ativo
+            main.postDelayed({ if (active) start() }, 2000L)
         }
     }
 
@@ -121,8 +132,8 @@ class FmRadioClient(
     private fun wakeRadio() {
         try {
             val i = Intent().setClassName(RADIO_PKG, RADIO_SERVICE)
-                .putExtra(FM_FREQ_VALID, 1)
-                .putExtra("rssi", -60)
+            // O extra leva a frequencia atual em 10 kHz (como o servico usa). Sem frequencia conhecida, nao manda extra.
+            if (lastFreq > 0) i.putExtra(FM_FREQ_VALID, lastFreq)
             ctx.startService(i)
         } catch (e: Exception) {
             Log.w(TAG, "Falha ao ligar o rádio: ${e.message}")
@@ -131,7 +142,7 @@ class FmRadioClient(
 
     /** Conecta ao servico do radio. Sem o servico, nao faz nada. */
     fun start() {
-        wakeRadio()
+        active = true
         if (bound) return
         val intent = Intent(ACTION).setPackage(SERVICE_PKG)
         bound = try {
@@ -174,7 +185,11 @@ class FmRadioClient(
         }
     }
 
+    /** Frequencia atual em 10 kHz (-1 se ainda nao conhecida). */
+    fun currentFreq(): Int = if (lastFreq > 0) lastFreq else -1
+
     fun stop() {
+        active = false
         if (!bound) return
         main.removeCallbacks(poll)
         try { ctx.unbindService(conn) } catch (e: Exception) { }
@@ -184,22 +199,30 @@ class FmRadioClient(
 
     /** Pede ao radio para sintonizar a frequencia (em MHz). */
     fun setFreq(mhz: Float) {
-        val r = remote ?: return
         val freq = Math.round(mhz * 100f)
-        worker.execute {
-            val data = Parcel.obtain()
-            val reply = Parcel.obtain()
-            try {
-                data.writeInterfaceToken(DESC_IRADIO)
-                data.writeInt(freq)
-                r.transact(TX_SET_FREQ, data, reply, 0)
-                reply.readException()
-            } catch (e: Exception) {
-                Log.w(TAG, "Falha ao trocar a frequência: ${e.message}")
-            } finally {
-                data.recycle()
-                reply.recycle()
-            }
+        if (remote == null) {
+            // Ainda nao conectado: guarda a troca e aplica quando o servico conectar
+            pendingFreq = freq
+            start()
+            return
+        }
+        worker.execute { transactSetFreq(freq) }
+    }
+
+    private fun transactSetFreq(freq: Int) {
+        val r = remote ?: return
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(DESC_IRADIO)
+            data.writeInt(freq)
+            r.transact(TX_SET_FREQ, data, reply, 0)
+            reply.readException()
+        } catch (e: Exception) {
+            Log.w(TAG, "Falha ao trocar a frequência: ${e.message}")
+        } finally {
+            data.recycle()
+            reply.recycle()
         }
     }
 

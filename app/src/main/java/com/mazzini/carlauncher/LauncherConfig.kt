@@ -84,7 +84,7 @@ object LauncherStore {
             Item("cam_front", "Câmera frontal / 360", "app", "com.autochips.backcarapp", order = 6),
             Item("airplay", "AirPlay", "app", order = 7),
             Item("files", "Arquivos", "app", order = 8),
-            Item("settings", "Configurações", "setting", "android.settings.SETTINGS", order = 9),
+            Item("settings", "Configurações", "app", "com.android.settings/.Settings", order = 9),
             Item("all_apps", "Ver todos os apps", "action", "all_apps", order = 10)
         )
     )
@@ -97,6 +97,11 @@ object LauncherStore {
                 addMissing(it)
                 // Nome antigo do item de Ajustes Android: passa a ser "Configurações"
                 it.bottom.find { b -> b.id == "settings" && b.label == "Ajustes Android" }?.label = "Configurações"
+                // Configurar do rodape volta a abrir o app Ajustes (configs antigas usavam a acao generica)
+                it.bottom.find { b -> b.id == "settings" && b.type == "setting" }?.let { b ->
+                    b.type = "app"
+                    b.target = "com.android.settings/.Settings"
+                }
                 // Camera de re removida: sai de configs ja salvas
                 it.bottom.removeAll { b -> b.id == "cam_rear" }
                 // GPS sem app escolhido: usa o Organic Maps (o cartao do mapa abre o mesmo app)

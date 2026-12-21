@@ -53,24 +53,14 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     var levels: FloatArray? = null
         set(value) { field = value; invalidate() }
 
-    // GIF animado do equalizador (Android 8.1 nao anima GIF em ImageView; Movie funciona)
-    private val movie: Movie? = try {
-        resources.openRawResource(R.raw.equalizer).use { Movie.decodeStream(it) }
-    } catch (e: Exception) {
-        null
-    }
-    // LIGHTEN: o preto do GIF se mistura com o fundo do widget e some
-    private val gifPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.LIGHTEN)
-    }
-    private val movieStart = SystemClock.uptimeMillis()
 
     private var phase = 0f
     private val handler = Handler(Looper.getMainLooper())
     private val animate = object : Runnable {
         override fun run() {
             phase += 0.35f
-            invalidate()
+            // Com niveis do audio, cada leitura do audio ja redesenha o widget
+            if (levels == null) invalidate()
             handler.postDelayed(this, 80)
         }
     }
@@ -242,21 +232,6 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
             }
             c.drawPath(p, powerIcon)
         }
-    }
-
-    private fun drawGif(c: Canvas, m: Movie, w: Float, h: Float) {
-        val boxX = 0f
-        val boxY = 0f
-        val boxW = w
-        val boxH = h
-        val s = minOf(boxW / m.width(), boxH / m.height())
-        val dur = m.duration().coerceAtLeast(1)
-        m.setTime(((SystemClock.uptimeMillis() - movieStart) % dur).toInt())
-        c.save()
-        c.translate(boxX + (boxW - m.width() * s) / 2f, boxY + (boxH - m.height() * s) / 2f)
-        c.scale(s, s)
-        m.draw(c, 0f, 0f, gifPaint)
-        c.restore()
     }
 
     private fun drawChevron(c: Canvas, cx: Float, cy: Float, dir: Int) {

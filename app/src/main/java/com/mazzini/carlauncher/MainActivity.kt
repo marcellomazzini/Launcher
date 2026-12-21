@@ -52,6 +52,60 @@ class MainActivity : Activity() {
     private lateinit var server: ConfigServer
 
     private lateinit var logoImage: ImageView
+
+    // Foco de audio: enquanto o radio toca, o launcher segura o foco. Se outro app (CarPlay, Spotify...) pegar o som, o radio para.
+    private var radioFocusSince = 0L
+    private val radioFocusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
+        val lost = change == android.media.AudioManager.AUDIOFOCUS_LOSS ||
+            change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        // Logo depois de ligar, o proprio app de radio pode pedir o foco; ignora esses primeiros segundos
+        val grace = android.os.SystemClock.elapsedRealtime() - radioFocusSince < 4000L
+        if (lost && radioView.playing && !grace) {
+            radioClient?.powerOff()
+            radioView.playing = false
+            getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
+        }
+    }
+
+    /** Pede o foco de audio para o radio. Retorna false se outro app ja esta com o som. */
+    private fun holdRadioFocus(): Boolean {
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        val ok = am.requestAudioFocus(
+            radioFocusListener, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN
+        ) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (ok) radioFocusSince = android.os.SystemClock.elapsedRealtime()
+        return ok
+    }
+
+    private fun releaseRadioFocus() {
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        am.abandonAudioFocus(radioFocusListener)
+    }
+
+    /** Troca de favorita. Se a frequencia nao muda (chegou na ultima ou na primeira), volta ao outro extremo. */
+    private fun favoriteStep(forward: Boolean) {
+        val mc = mediaClient ?: return
+        val rc = radioClient ?: return
+        val before = rc.currentFreq()
+        val sent = if (forward) mc.next() else mc.prev()
+        rc.refreshSoon()
+        if (!sent || before <= 0) return
+        handler.postDelayed({
+            if (rc.currentFreq() == before) walkTo(!forward, 10)
+        }, 1500L)
+    }
+
+    /** Anda para o outro lado enquanto a frequencia muda; para quando trava (fim da lista). */
+    private fun walkTo(forward: Boolean, left: Int) {
+        val mc = mediaClient ?: return
+        val rc = radioClient ?: return
+        if (left <= 0) return
+        val before = rc.currentFreq()
+        if (forward) mc.next() else mc.prev()
+        handler.postDelayed({
+            if (rc.currentFreq() != before) walkTo(forward, left - 1)
+        }, 1500L)
+    }
     private lateinit var logoText: TextView
     private lateinit var clockText: TextView
     private lateinit var dateText: TextView
@@ -115,6 +169,13 @@ class MainActivity : Activity() {
 
         logoImage = findViewById(R.id.logoImage)
         logoText = findViewById(R.id.logoText)
+        // Segurar o logo abre a escolha de uma nova imagem
+        val openLogoPicker = View.OnLongClickListener {
+            startActivity(Intent(this, CarSettingsActivity::class.java).putExtra("pick", "logo"))
+            true
+        }
+        logoImage.setOnLongClickListener(openLogoPicker)
+        logoText.setOnLongClickListener(openLogoPicker)
         clockText = findViewById(R.id.clockText)
         clockText.setTextColor(0xFF00FFFF.toInt())   // mesma cor do velocimetro
         dateText = findViewById(R.id.dateText)
@@ -170,8 +231,16 @@ class MainActivity : Activity() {
         registerReceiver(volumeReceiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
         updateVolume()
         radioClient?.start()
-        // O start() liga o radio pelo servico, entao o icone mostra "tocando"
-        radioView.playing = true
+        // Liga o radio de novo so se ele estava tocando quando o launcher foi fechado (nao toca se voce pausou)
+        val radioWasOn = getSharedPreferences("radio", MODE_PRIVATE).getBoolean("playing", false)
+        radioView.playing = radioWasOn
+        if (radioWasOn && !holdRadioFocus()) {
+            // Outro audio ja esta tocando: o radio fica parado
+            radioView.playing = false
+            getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
+        } else if (radioWasOn) {
+            radioClient?.powerOn()
+        }
         audioLevels?.start()
         mediaClient?.start()
         systemClient?.start()
@@ -523,7 +592,7 @@ class MainActivity : Activity() {
             "com.google.android.projection.sink", "com.google.android.gms", "com.google.android.gsf"
         )
         val keepPrefix = listOf("com.android.", "com.autochips.", "com.can.", "com.mediatek.", "com.stradaos.")
-        var checked = 0
+        var checked = 0 // quantos pacotes foram enviados para encerrar
         // getInstalledApplications lista todos os pacotes (no Android 8.1 nao precisa de permissao extra)
         for (app in packageManager.getInstalledApplications(0)) {
             val pkg = app.packageName
@@ -533,7 +602,7 @@ class MainActivity : Activity() {
             am.killBackgroundProcesses(pkg)
             checked++
         }
-        toast("Otimização feita: $checked apps verificados. Launcher, rádio e CarPlay continuam abertos")
+        // Sem mensagem: a otimizacao roda em silencio
     }
 
     /** Ultimo valor da barra de volume do carro (o mesmo numero que aparece no carro). */
@@ -555,9 +624,9 @@ class MainActivity : Activity() {
         val now = Date()
         val loc = Locale("pt", "BR")
         clockText.text = SimpleDateFormat("HH:mm", loc).format(now)
-        val weekday = SimpleDateFormat("EEEE", loc).format(now).replaceFirstChar { c -> c.uppercaseChar() }
-        val month = SimpleDateFormat("MMMM", loc).format(now).replaceFirstChar { c -> c.uppercaseChar() }
-        dateText.text = "$weekday, ${SimpleDateFormat("d", loc).format(now)} de $month"
+        val weekday = SimpleDateFormat("EEE", loc).format(now).replaceFirstChar { c -> c.uppercaseChar() }
+        val month = SimpleDateFormat("MMM", loc).format(now)
+        dateText.text = "$weekday ${SimpleDateFormat("d", loc).format(now)} de $month"
         greetingText.text = if (cfg.driver.isBlank()) greeting() else "${greeting()}, ${cfg.driver}"
     }
 
@@ -593,15 +662,16 @@ class MainActivity : Activity() {
                     LauncherStore.save(this, cfg)
                 }
             }
-            var lat: Double? = cfg.lat
-            var lon: Double? = cfg.lon
-            if ((lat == null || lon == null) && cfg.city.isBlank()) {
-                // Sem cidade digitada: usa a ultima posicao conhecida do GPS
-                val loc = lastKnownLocation()
-                if (loc != null) {
-                    lat = loc.latitude
-                    lon = loc.longitude
-                }
+            // O carro se move: usa sempre a posicao atual do GPS; a cidade digitada so entra se nao houver GPS
+            var lat: Double? = null
+            var lon: Double? = null
+            val loc = lastKnownLocation()
+            if (loc != null) {
+                lat = loc.latitude
+                lon = loc.longitude
+            } else {
+                lat = cfg.lat
+                lon = cfg.lon
             }
             val la = lat
             val lo = lon
@@ -686,7 +756,8 @@ class MainActivity : Activity() {
                 // Frequencia mudou: limpa o nome da estacao anterior e mostra o nome salvo (ou "Buscando...")
                 val changed = Math.round(f * 10f) != Math.round(radioView.frequency * 10f)
                 radioView.setFrequency(f)
-                if (changed) radioView.stationName = namePrefs.getString(nameKey(f), null) ?: "Buscando..."
+                // Sem nome salvo, o nome fica oculto ate o radio enviar a emissora
+                if (changed) radioView.stationName = namePrefs.getString(nameKey(f), null) ?: ""
                 else namePrefs.getString(nameKey(f), null)?.let { radioView.stationName = it }
             },
             { name ->
@@ -705,10 +776,14 @@ class MainActivity : Activity() {
             if (radioView.playing) {
                 radioClient?.powerOff()
                 radioView.playing = false
-            } else {
+            } else if (holdRadioFocus()) {
                 radioClient?.powerOn()
                 radioView.playing = true
+            } else {
+                toast("Outro áudio está tocando")
             }
+            if (!radioView.playing) releaseRadioFocus()
+            radioPrefs.edit().putBoolean("playing", radioView.playing).apply()
         }
         // Equalizador: segue o audio que sai pelo sistema
         audioLevels = AudioLevels { levels -> radioView.post { radioView.levels = levels } }
@@ -716,8 +791,8 @@ class MainActivity : Activity() {
         mediaClient = MediaClient(this)
         systemClient = SystemClient(this)
         // Depois de trocar de favorita, le a nova frequencia e o nome logo, sem esperar o ciclo de 1 s
-        radioView.onNext = { (mediaClient?.next() == true).also { if (it) radioClient?.refreshSoon() } }
-        radioView.onPrev = { (mediaClient?.prev() == true).also { if (it) radioClient?.refreshSoon() } }
+        radioView.onNext = { favoriteStep(true) }
+        radioView.onPrev = { favoriteStep(false) }
 
         // Card de mapa: abre o app do item GPS da lateral
         mapCard = findViewById(R.id.mapCard)

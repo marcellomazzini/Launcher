@@ -28,6 +28,7 @@ class AudioLevels(private val onLevels: (FloatArray) -> Unit) {
             }, Visualizer.getMaxCaptureRate() / 2, false, true)
             v.enabled = true
             viz = v
+            Log.i(TAG, "Equalizador ativo (sessão 0)")
         } catch (e: Exception) {
             Log.w(TAG, "Equalizador indisponível: ${e.message}")
             viz = null
