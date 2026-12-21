@@ -44,6 +44,15 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     /** Seta direita: avanca na lista de favoritas do app de radio. Retorna false se nao conseguiu (cai no passo de frequencia). */
     var onNext: (() -> Boolean)? = null
 
+    /** Estado do radio (tocando ou pausado): muda o icone de play/pause no canto. */
+    var playing: Boolean = false
+        set(value) { field = value; invalidate() }
+    /** Toque no icone de play/pause: liga ou desliga o radio sem abrir o app. */
+    var onTogglePower: (() -> Unit)? = null
+    /** Niveis do equalizador (0..1 por barra), vindos do audio. Null = animacao padrao. */
+    var levels: FloatArray? = null
+        set(value) { field = value; invalidate() }
+
     // GIF animado do equalizador (Android 8.1 nao anima GIF em ImageView; Movie funciona)
     private val movie: Movie? = try {
         resources.openRawResource(R.raw.equalizer).use { Movie.decodeStream(it) }
@@ -111,6 +120,10 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         style = Paint.Style.FILL
         color = cyan
     }
+    private val powerIcon = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
 
     init {
         contentDescription = "Rádio FM"
@@ -144,6 +157,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
                 if (abs(e.x - downX) > 20 * d) return true
                 val third = width / 3f
                 when {
+                    e.x > width - 48 * d && e.y < 48 * d -> onTogglePower?.invoke()
                     e.x < third -> { if (onPrev?.invoke() != true) step(-0.1f) }
                     e.x > width - third -> { if (onNext?.invoke() != true) step(0.1f) }
                     else -> { performClick() }
@@ -193,7 +207,9 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         drawChevron(c, 26 * d, h * 0.5f, -1)
         drawChevron(c, w - 26 * d, h * 0.5f, 1)
 
-        // Equalizador: GIF animado se existir, senao barras animadas
+        drawPower(c, w)
+
+        // Equalizador: barras seguem o audio quando ha niveis; senao animacao padrao
         val bars = 18
         val areaTop = h - 58 * d
         val areaBottom = h - 18 * d
@@ -203,10 +219,28 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         val eqX = w / 2f - eqW / 2f
         for (i in 0 until bars) {
             val x = eqX + i * (barW + gapW)
-            val amp = (sin(phase + i * 0.6f) + 1f) / 2f  // 0..1
+            val amp = levels?.getOrNull(i)?.coerceIn(0f, 1f) ?: ((sin(phase + i * 0.6f) + 1f) / 2f)
             val hBar = (areaBottom - areaTop) * (0.25f + 0.75f * amp)
             val rect = RectF(x, areaBottom - hBar, x + barW, areaBottom)
             c.drawRoundRect(rect, barW / 2, barW / 2, bar)
+        }
+    }
+
+    /** Icone de play (triangulo) quando parado, pause (duas barras) quando tocando, no canto superior direito. */
+    private fun drawPower(c: Canvas, w: Float) {
+        val cx = w - 24 * d
+        val cy = 24 * d
+        if (playing) {
+            c.drawRect(cx - 6 * d, cy - 7 * d, cx - 2 * d, cy + 7 * d, powerIcon)
+            c.drawRect(cx + 2 * d, cy - 7 * d, cx + 6 * d, cy + 7 * d, powerIcon)
+        } else {
+            val p = Path().apply {
+                moveTo(cx - 5 * d, cy - 7 * d)
+                lineTo(cx + 7 * d, cy)
+                lineTo(cx - 5 * d, cy + 7 * d)
+                close()
+            }
+            c.drawPath(p, powerIcon)
         }
     }
 

@@ -130,6 +130,21 @@ class CarSettingsActivity : Activity() {
         root.addView(c2)
         renderEditor()
 
+        // Reinicia so a multimidia (Android do aparelho), com confirmacao antes
+        root.addView(Button(this).apply {
+            text = "Reiniciar Central Multimídia"
+            isAllCaps = false
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = box(CARD, 0xFF4A4A4A.toInt(), 12)
+            setCompoundDrawablesWithIntrinsicBounds(getDrawable(R.drawable.ic_power), null, null, null)
+            compoundDrawablePadding = dp(10)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(14) }
+            setOnClickListener { confirmReboot() }
+        })
+
         // Salvar fica fixo no rodape; so a lista rola
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -589,6 +604,25 @@ class CarSettingsActivity : Activity() {
         setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(10) }
+    }
+
+    private fun confirmReboot() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Reiniciar a multimídia?")
+            .setMessage("O sistema da central vai reiniciar. Se ela não voltar sozinha, tire o cabo de energia e ligue de novo.")
+            .setPositiveButton("Reiniciar") { _, _ ->
+                val sc = SystemClient(this)
+                sc.start()
+                // Espera o servico conectar antes de enviar o comando
+                android.os.Handler(mainLooper).postDelayed({
+                    val ok = sc.reboot()
+                    if (!ok) android.widget.Toast.makeText(
+                        this, "Reinício ainda não configurado no serviço da central", android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }, 800)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun smallButton(text: String, onClick: () -> Unit) = Button(this).apply {

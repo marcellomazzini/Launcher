@@ -31,6 +31,8 @@ class FmRadioClient(
     private val worker = Executors.newSingleThreadExecutor()
     private var remote: IBinder? = null
     private var bound = false
+    private var lastPs = ""
+    private var lastFreq = -1
 
     // Le a frequencia do radio a cada segundo: o numero acompanha a troca de favorita mesmo sem callback
     private val poll = object : Runnable {
@@ -139,6 +141,39 @@ class FmRadioClient(
         }
     }
 
+    /** Liga o radio pelo servico do app de radio, sem abrir a tela dele. */
+    fun powerOn() = wakeRadio()
+
+    /** Desliga o radio pelo servico do app de radio (acao fmradio.turnoff). */
+    fun powerOff() {
+        try {
+            val i = Intent("fmradio.turnoff").setClassName(RADIO_PKG, RADIO_SERVICE)
+            ctx.startService(i)
+        } catch (e: Exception) {
+            Log.w(TAG, "Falha ao desligar o rádio: ${e.message}")
+        }
+    }
+
+    /** Apos uma troca de favorita: le frequencia e nome em alguns instantes, sem esperar o ciclo de 1 s. */
+    fun refreshSoon() {
+        for (delay in longArrayOf(300L, 800L, 1600L, 3000L)) {
+            main.postDelayed({
+                worker.execute {
+                    try {
+                        val f = getFreq()
+                        if (f > 0) {
+                            deliver(f)
+                            val ps = getPSText(f)
+                            if (ps.isNotBlank()) main.post { onStation(ps.trim()) }
+                        }
+                    } catch (e: Exception) {
+                        // servico ocupado: o ciclo normal tenta de novo
+                    }
+                }
+            }, delay)
+        }
+    }
+
     fun stop() {
         if (!bound) return
         main.removeCallbacks(poll)
@@ -209,7 +244,12 @@ class FmRadioClient(
             data.writeInt(freq10k)
             r.transact(TX_GET_PS, data, reply, 0)
             reply.readException()
-            return reply.readString() ?: ""
+            val ps = reply.readString() ?: ""
+            if (ps != lastPs) {
+                lastPs = ps
+                Log.i(TAG, "PS ${freq10k / 100f} MHz = '$ps'")
+            }
+            return ps
         } finally {
             data.recycle()
             reply.recycle()
@@ -217,6 +257,10 @@ class FmRadioClient(
     }
 
     private fun deliver(freq10k: Int) {
+        if (freq10k != lastFreq) {
+            lastFreq = freq10k
+            Log.i(TAG, "Frequência do rádio = ${freq10k / 100f} MHz")
+        }
         val mhz = freq10k / 100f
         main.post { onFreq(mhz) }
     }

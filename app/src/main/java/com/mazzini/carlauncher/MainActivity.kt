@@ -170,6 +170,9 @@ class MainActivity : Activity() {
         registerReceiver(volumeReceiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
         updateVolume()
         radioClient?.start()
+        // O start() liga o radio pelo servico, entao o icone mostra "tocando"
+        radioView.playing = true
+        audioLevels?.start()
         mediaClient?.start()
         systemClient?.start()
         audioClient?.start()
@@ -181,6 +184,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         try { unregisterReceiver(volumeReceiver) } catch (e: Exception) { }
+        audioLevels?.stop()
         radioClient?.stop()
         mediaClient?.stop()
         systemClient?.stop()
@@ -312,8 +316,8 @@ class MainActivity : Activity() {
 
         topIcons.removeAllViews()
         statusIcons.clear()
-        lastWifiOn = null
-        lastBtOn = null
+        lastWifiLevel = null
+        lastBtLevel = null
         cfg.top.filter { it.visible }.sortedBy { it.order }.forEach { item ->
             val lp = LinearLayout.LayoutParams(dp(32), dp(32))
             lp.marginStart = dp(14)
@@ -350,36 +354,57 @@ class MainActivity : Activity() {
         updateVolume()
     }
 
-    // Status real: Wi-Fi conectado e Bluetooth ligado deixam o icone cheio; desligado fica apagado
+    // Status real, igual a cortina: 2 = conectado (Wi-Fi na rede / Bluetooth com aparelho),
+    // 1 = ligado sem conexao, 0 = desligado. Atualiza a cada 500 ms junto com o relogio.
     private val statusIcons = HashMap<String, ImageView>()
-    private var lastWifiOn: Boolean? = null
-    private var lastBtOn: Boolean? = null
+    private var lastWifiLevel: Int? = null
+    private var lastBtLevel: Int? = null
 
-    private fun wifiConnected(): Boolean = try {
+    private fun wifiLevel(): Int = try {
+        val wm = getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         @Suppress("DEPRECATION")
-        cm.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
+        when {
+            cm.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true -> 2
+            wm.isWifiEnabled -> 1
+            else -> 0
+        }
     } catch (e: Exception) {
-        false
+        0
     }
 
-    private fun bluetoothOn(): Boolean = try {
+    private fun bluetoothLevel(): Int = try {
         @Suppress("DEPRECATION")
-        android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true
+        val ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+        val connected = ad != null && ad.isEnabled && (
+            ad.getProfileConnectionState(android.bluetooth.BluetoothProfile.A2DP) == android.bluetooth.BluetoothProfile.STATE_CONNECTED ||
+            ad.getProfileConnectionState(android.bluetooth.BluetoothProfile.HEADSET) == android.bluetooth.BluetoothProfile.STATE_CONNECTED
+        )
+        when {
+            ad == null || !ad.isEnabled -> 0
+            connected -> 2
+            else -> 1
+        }
     } catch (e: Exception) {
-        false
+        0
+    }
+
+    private fun alphaFor(level: Int): Float = when (level) {
+        2 -> 1f
+        1 -> 0.5f
+        else -> 0.2f
     }
 
     private fun updateStatusIcons() {
-        val w = wifiConnected()
-        if (w != lastWifiOn) {
-            lastWifiOn = w
-            statusIcons["wifi"]?.alpha = if (w) 1f else 0.35f
+        val w = wifiLevel()
+        if (w != lastWifiLevel) {
+            lastWifiLevel = w
+            statusIcons["wifi"]?.alpha = alphaFor(w)
         }
-        val b = bluetoothOn()
-        if (b != lastBtOn) {
-            lastBtOn = b
-            statusIcons["bluetooth"]?.alpha = if (b) 1f else 0.35f
+        val b = bluetoothLevel()
+        if (b != lastBtLevel) {
+            lastBtLevel = b
+            statusIcons["bluetooth"]?.alpha = alphaFor(b)
         }
     }
 
@@ -486,21 +511,29 @@ class MainActivity : Activity() {
      * Fecha os apps em segundo plano. Nao mexe no launcher, no sistema nem nos servicos do carro.
      * Nao apaga cache (exige permissao de sistema).
      */
+    /**
+     * Libera a memoria dos apps em segundo plano. killBackgroundProcesses so mexe em app que nao esta
+     * na tela, entao o que estiver aberto na frente nao e tocado. Launcher, radio e CarPlay nunca sao fechados.
+     * (Nao da para chamar o CleanActivity oficial do sistema: ele nao e exportado, so o adb consegue abrir.)
+     */
     private fun optimizeMemory() {
         val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val procs = am.runningAppProcesses ?: emptyList()
-        var closed = 0
-        for (p in procs) {
-            if (p.importance < android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_BACKGROUND) continue
-            val pkgs = p.pkgList ?: continue
-            for (pkg in pkgs) {
-                if (pkg == packageName) continue
-                if (pkg.startsWith("com.android.") || pkg.startsWith("com.jancar.") || pkg == "android") continue
-                am.killBackgroundProcesses(pkg)
-                closed++
-            }
+        val keepExact = setOf(
+            "android", "com.jancar.radio", "com.jancar.services", "com.carlink.app",
+            "com.google.android.projection.sink", "com.google.android.gms", "com.google.android.gsf"
+        )
+        val keepPrefix = listOf("com.android.", "com.autochips.", "com.can.", "com.mediatek.", "com.stradaos.")
+        var checked = 0
+        // getInstalledApplications lista todos os pacotes (no Android 8.1 nao precisa de permissao extra)
+        for (app in packageManager.getInstalledApplications(0)) {
+            val pkg = app.packageName
+            if (pkg == packageName || pkg in keepExact) continue
+            if (keepPrefix.any { pkg.startsWith(it) }) continue
+            if (pkg.contains("carplay", true) || pkg.contains("carlink", true) || pkg.contains("projection", true)) continue
+            am.killBackgroundProcesses(pkg)
+            checked++
         }
-        toast(if (closed > 0) "$closed apps fechados" else "Nenhum app em segundo plano")
+        toast("Otimização feita: $checked apps verificados. Launcher, rádio e CarPlay continuam abertos")
     }
 
     /** Ultimo valor da barra de volume do carro (o mesmo numero que aparece no carro). */
@@ -630,6 +663,7 @@ class MainActivity : Activity() {
     private lateinit var playerArtist: TextView
     private lateinit var radioView: RadioView
     private var radioClient: FmRadioClient? = null
+    private var audioLevels: AudioLevels? = null
     private var mediaClient: MediaClient? = null
     private var systemClient: SystemClient? = null
     private lateinit var playerCover: ImageView
@@ -662,8 +696,11 @@ class MainActivity : Activity() {
         fun nameKey(f: Float) = "n" + Math.round(f * 10f).toString()
         radioClient = FmRadioClient(this,
             { f ->
+                // Frequencia mudou: limpa o nome da estacao anterior e mostra o nome salvo (ou "Buscando...")
+                val changed = Math.round(f * 10f) != Math.round(radioView.frequency * 10f)
                 radioView.setFrequency(f)
-                namePrefs.getString(nameKey(f), null)?.let { radioView.stationName = it }
+                if (changed) radioView.stationName = namePrefs.getString(nameKey(f), null) ?: "Buscando..."
+                else namePrefs.getString(nameKey(f), null)?.let { radioView.stationName = it }
             },
             { name ->
                 radioView.stationName = name
@@ -676,11 +713,24 @@ class MainActivity : Activity() {
             radioClient?.setFreq(f)
         }
         radioView.onOpen = { openRadioApp() }
+        // Play/pause no canto do widget: liga ou desliga o radio pelo servico, sem abrir o app de radio
+        radioView.onTogglePower = {
+            if (radioView.playing) {
+                radioClient?.powerOff()
+                radioView.playing = false
+            } else {
+                radioClient?.powerOn()
+                radioView.playing = true
+            }
+        }
+        // Equalizador: segue o audio que sai pelo sistema
+        audioLevels = AudioLevels { levels -> radioView.post { radioView.levels = levels } }
         // Setas do radio: trocam pelas favoritas salvas no app de radio (mesmo caminho do botao de midia do carro)
         mediaClient = MediaClient(this)
         systemClient = SystemClient(this)
-        radioView.onNext = { mediaClient?.next() == true }
-        radioView.onPrev = { mediaClient?.prev() == true }
+        // Depois de trocar de favorita, le a nova frequencia e o nome logo, sem esperar o ciclo de 1 s
+        radioView.onNext = { (mediaClient?.next() == true).also { if (it) radioClient?.refreshSoon() } }
+        radioView.onPrev = { (mediaClient?.prev() == true).also { if (it) radioClient?.refreshSoon() } }
 
         // Card de mapa: abre o app do item GPS da lateral
         mapCard = findViewById(R.id.mapCard)
