@@ -83,16 +83,19 @@ class MainActivity : Activity() {
     }
 
     /** Troca de favorita. Se a frequencia nao muda (chegou na ultima ou na primeira), volta ao outro extremo. */
-    private fun favoriteStep(forward: Boolean) {
-        val mc = mediaClient ?: return
-        val rc = radioClient ?: return
+    private fun favoriteStep(forward: Boolean): Boolean {
+        val mc = mediaClient ?: return false
+        val rc = radioClient ?: return false
         val before = rc.currentFreq()
         val sent = if (forward) mc.next() else mc.prev()
         rc.refreshSoon()
-        if (!sent || before <= 0) return
-        handler.postDelayed({
-            if (rc.currentFreq() == before) walkTo(!forward, 10)
-        }, 1500L)
+        if (!sent) return false
+        if (before > 0) {
+            handler.postDelayed({
+                if (rc.currentFreq() == before) walkTo(!forward, 10)
+            }, 1500L)
+        }
+        return true
     }
 
     /** Anda para o outro lado enquanto a frequencia muda; para quando trava (fim da lista). */
