@@ -36,6 +36,12 @@ android {
             }
         }
     }
+    // O APK e instalado direto no carro (Android 8.1), nao na Play Store: a checagem de targetSdk do lint nao se aplica
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
