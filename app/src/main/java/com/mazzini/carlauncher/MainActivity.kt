@@ -633,19 +633,6 @@ class MainActivity : Activity() {
     }
 
     // ---------- Tela ----------
-    private fun lockScreen() {
-        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = ComponentName(this, ScreenAdminReceiver::class.java)
-        if (dpm.isAdminActive(admin)) {
-            dpm.lockNow()
-        } else {
-            val i = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
-                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Permite apagar a tela pelo launcher.")
-            startActivity(i)
-        }
-    }
-
     // ---------- Player e radio (sessoes de midia) ----------
     private lateinit var playerCard: View
     private lateinit var playerLabel: TextView

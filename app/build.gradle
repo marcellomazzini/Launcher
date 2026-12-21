@@ -11,12 +11,30 @@ android {
         applicationId "com.mazzini.carlauncher"
         minSdk 21          // roda no Android 8.1 da central (sdk 27)
         targetSdk 30
-        versionCode 1
+        // Cada build do GitHub tem um numero maior: a reinstalacao por cima sempre funciona
+        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 1)
         versionName "1.0"
     }
 
+    // Chave de assinatura fixa: vem dos segredos do GitHub (nao fica no repositorio)
+    signingConfigs {
+        release {
+            if (System.getenv("KEYSTORE_PATH")) {
+                storeFile file(System.getenv("KEYSTORE_PATH"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (System.getenv("KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
