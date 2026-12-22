@@ -133,7 +133,9 @@ class CarSettingsActivity : Activity() {
         renderEditor()
 
         // Reinicia so a multimidia (Android do aparelho), com confirmacao antes
+        // Oculto por enquanto (a funcao continua no codigo)
         root.addView(Button(this).apply {
+            visibility = android.view.View.GONE
             text = "Reiniciar Central Multimídia"
             isAllCaps = false
             textSize = 16f
@@ -157,6 +159,14 @@ class CarSettingsActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(dp(20), dp(10), dp(20), dp(14))
             addView(button("Salvar") { save() })
+            // Dica pequena e cinza no rodape: comando de conexao ADB
+            addView(TextView(this@CarSettingsActivity).apply {
+                text = "Exemplo Conexão ADB:\nadb connect 172.20.10.5:5555"
+                setTextColor(0xFF777777.toInt())
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, 0)
+            })
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -175,6 +185,12 @@ class CarSettingsActivity : Activity() {
         nameEdits.clear()
         visChecks.clear()
         // Esconde os botoes de volume do painel (para centrais de outras marcas que nao tem esse controle)
+        // Categoria Todos os Aplicativos: abre o editor (nome, icone, ocultar, grupo e ordem)
+        editor.addView(label("Todos os Aplicativos"))
+        editor.addView(ghostButton("Personalizar apps") {
+            captureEdits()
+            startActivity(Intent(this, AppsEditorActivity::class.java))
+        })
         volCheck = CheckBox(this).apply {
             text = "Mostrar botões de volume (- e +)"
             setTextColor(Color.WHITE)

@@ -13,6 +13,7 @@ import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -34,6 +35,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     companion object {
         private const val MAX_BODY = 8 * 1024 * 1024
         private val ID_RE = Regex("^[a-z_]{1,40}$")
+        private val SAFE_RE = Regex("^[A-Za-z0-9_]{1,300}$")
         const val WALLPAPER_FILE = "wallpaper.jpg"
         /** Marca que o logo foi removido pelo painel: a tela mostra o nome escrito, sem o logo padrao. */
         const val LOGO_REMOVED = "logo_removed"
@@ -42,7 +44,43 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val LIBRARY = listOf(
             "ic_apps", "ic_brush", "ic_cam_front", "ic_cam_rear", "ic_carplay", "ic_carplay_top",
             "ic_folder", "ic_gear", "ic_globe", "ic_jeep", "ic_phone", "ic_spotify", "ic_video",
-            "ic_ajustar", "ic_airplay", "ic_wifi", "ic_music_btn", "ic_volume", "ic_screen_off"
+            "ic_ajustar", "ic_airplay", "ic_wifi", "ic_music_btn", "ic_volume", "ic_screen_off",
+            "ic_cp_adobeacrobat",
+            "ic_cp_ajustes",
+            "ic_cp_androidauto",
+            "ic_cp_arquivos",
+            "ic_cp_autostarts",
+            "ic_cp_bluetooth",
+            "ic_cp_carlink",
+            "ic_cp_carsettings",
+            "ic_cp_cfrontal",
+            "ic_cp_chrome",
+            "ic_cp_configurar",
+            "ic_cp_contatos",
+            "ic_cp_cplink",
+            "ic_cp_eq",
+            "ic_cp_fakestandby",
+            "ic_cp_fan",
+            "ic_cp_galeria",
+            "ic_cp_gravadordesom",
+            "ic_cp_home",
+            "ic_cp_informacoesdoveiculo",
+            "ic_cp_ir",
+            "ic_cp_localsend",
+            "ic_cp_manual",
+            "ic_cp_maps",
+            "ic_cp_musica",
+            "ic_cp_musicabt",
+            "ic_cp_organicmaps",
+            "ic_cp_playstore",
+            "ic_cp_radio",
+            "ic_cp_simpleradio",
+            "ic_cp_stradaos",
+            "ic_cp_swc",
+            "ic_cp_termux",
+            "ic_cp_tivimate",
+            "ic_cp_video",
+            "ic_cp_youtube"
         )
 
         /** IPv4 da central na rede atual (Wi-Fi de casa ou ponto de acesso da central). */
@@ -163,6 +201,9 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
                 send(out, 200, JSON, LauncherStore.toJson(LauncherStore.load(ctx)).toString().toByteArray(UTF8))
             method == "GET" && path == "/api/apps" ->
                 send(out, 200, JSON, appsJson().toString().toByteArray(UTF8))
+            method == "GET" && path == "/api/allapps" ->
+                send(out, 200, JSON, AppPrefs.toJson(allAppEntries()).toString().toByteArray(UTF8))
+            method == "POST" && path == "/api/allapps" -> saveAllApps(body, out)
             method == "GET" && path == "/api/library" ->
                 send(out, 200, JSON, JSONArray(LIBRARY).toString().toByteArray(UTF8))
             method == "POST" && path == "/api/config" -> saveConfig(body, out)
@@ -197,6 +238,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     /** Logo e foto do carro viram PNG com fundo transparente; icones sao salvos como enviados. */
     private fun upload(params: Map<String, String>, body: ByteArray, out: OutputStream) {
         val kind = params["kind"] ?: ""
+        if (kind == "appicon") return uploadAppIcon(params, body, out)
         val target = targetFile(params) ?: return sendJsonError(out, 400, "Destino inválido")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(body, 0, body.size, opts)
@@ -233,12 +275,56 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     }
 
     private fun reset(params: Map<String, String>, out: OutputStream) {
+        if (params["kind"] == "appicon") {
+            params["key"]?.let { AppPrefs.deleteCustomIcon(ctx, it); setAppIcon(it, null) }
+            onChange?.invoke()
+            return send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
+        }
         val target = targetFile(params) ?: return sendJsonError(out, 400, "Destino inválido")
         target.delete()
         if (params["kind"] == "icon") setItemIcon(params["id"] ?: "", "default")
         if (params["kind"] == "logo") File(ctx.filesDir, LOGO_REMOVED).createNewFile()
         onChange?.invoke()
         send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
+    }
+
+    private fun allAppEntries(): MutableList<AppPrefs.Entry> =
+        AppPrefs.entries(ctx, loadLaunchableApps(ctx))
+
+    private fun saveAllApps(body: ByteArray, out: OutputStream) {
+        val arr = try {
+            JSONArray(String(body, UTF8))
+        } catch (e: Exception) {
+            return sendJsonError(out, 400, "Dados inválidos")
+        }
+        AppPrefs.applyJson(ctx, loadLaunchableApps(ctx), arr)
+        send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
+    }
+
+    private fun uploadAppIcon(params: Map<String, String>, body: ByteArray, out: OutputStream) {
+        val key = params["key"] ?: return sendJsonError(out, 400, "App inválido")
+        if (!AppPrefs.saveCustomIcon(ctx, key, body)) return sendJsonError(out, 400, "Imagem inválida (use JPG ou PNG)")
+        setAppIcon(key, "custom")
+        onChange?.invoke()
+        send(out, 200, JSON, "{\"ok\":true}".toByteArray(UTF8))
+    }
+
+    private fun setAppIcon(key: String, icon: String?) {
+        AppPrefs.setIcon(ctx, loadLaunchableApps(ctx), key, icon)
+    }
+
+    /** Icone padrao do app (o proprio icone do app), em PNG, para a previa do painel. */
+    private fun appDefaultIcon(name: String, out: OutputStream) {
+        val ri = loadLaunchableApps(ctx, includeSelf = true)
+            .find { AppPrefs.safeName(AppPrefs.keyOf(it)) == name } ?: return send404(out)
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val drawable = ri.loadIcon(ctx.packageManager)
+        drawable.setBounds(0, 0, 128, 128)
+        drawable.draw(Canvas(bmp))
+        val bos = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, bos)
+        bmp.recycle()
+        send(out, 200, "image/png", bos.toByteArray())
     }
 
     private fun setItemIcon(id: String, value: String) {
@@ -286,6 +372,14 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             rest.startsWith("icon/") -> {
                 val id = rest.removePrefix("icon/")
                 if (ID_RE.matches(id)) sendFileOr404(out, File(ctx.filesDir, "icons/$id.png")) else send404(out)
+            }
+            rest.startsWith("appicon/") -> {
+                val name = rest.removePrefix("appicon/")
+                if (SAFE_RE.matches(name)) sendFileOr404(out, AppPrefs.customIconFile(ctx, name)) else send404(out)
+            }
+            rest.startsWith("appdef/") -> {
+                val name = rest.removePrefix("appdef/")
+                if (SAFE_RE.matches(name)) appDefaultIcon(name, out) else send404(out)
             }
             rest.startsWith("lib/") -> {
                 val name = rest.removePrefix("lib/")

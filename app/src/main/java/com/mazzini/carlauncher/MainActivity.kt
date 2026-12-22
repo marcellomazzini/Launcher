@@ -92,7 +92,7 @@ class MainActivity : Activity() {
         if (!sent) return false
         if (before > 0) {
             handler.postDelayed({
-                if (rc.currentFreq() == before) walkTo(!forward, 10)
+                if (rc.currentFreq() == before) walkTo(!forward, 18)
             }, 1500L)
         }
         return true
@@ -234,16 +234,8 @@ class MainActivity : Activity() {
         registerReceiver(volumeReceiver, IntentFilter("android.media.VOLUME_CHANGED_ACTION"))
         updateVolume()
         radioClient?.start()
-        // Liga o radio de novo so se ele estava tocando quando o launcher foi fechado (nao toca se voce pausou)
-        val radioWasOn = getSharedPreferences("radio", MODE_PRIVATE).getBoolean("playing", false)
-        radioView.playing = radioWasOn
-        if (radioWasOn && !holdRadioFocus()) {
-            // Outro audio ja esta tocando: o radio fica parado
-            radioView.playing = false
-            getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
-        } else if (radioWasOn) {
-            radioClient?.powerOn()
-        }
+        // Por enquanto o radio nao toca sozinho ao abrir o launcher ou ligar o carro
+        radioView.playing = false
         audioLevels?.start()
         mediaClient?.start()
         systemClient?.start()
@@ -483,18 +475,27 @@ class MainActivity : Activity() {
     private fun makeIcon(item: LauncherConfig.Item, pad: Int): ImageView {
         val iv = ImageView(this)
         iv.setImageDrawable(iconDrawable(item))
-        if (item.id == "vol_minus" || item.id == "vol_plus") {
-            iv.setColorFilter(0xFF00FFFF.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)  // cor do velocimetro
-        }
+        // Cor de repouso: volume fica no azul agua; os demais icones ficam brancos
+        val restColor: Int? = if (item.id == "vol_minus" || item.id == "vol_plus") 0xFF00FFFF.toInt() else null
+        restColor?.let { iv.setColorFilter(it, android.graphics.PorterDuff.Mode.SRC_IN) }
         iv.scaleType = ImageView.ScaleType.FIT_CENTER
         iv.contentDescription = item.label
         iv.setPadding(pad, pad, pad, pad)
         iv.setOnClickListener { onItemClick(item) }
         // Toque: pequeno zoom para mostrar que o icone foi apertado
+        // Ao apertar, o icone fica em azul agua e aumenta um pouco; ao soltar volta ao normal
         iv.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start()
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                MotionEvent.ACTION_DOWN -> {
+                    (v as ImageView).setColorFilter(0xFF00FFFF.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
+                    v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val rest = restColor
+                    if (rest != null) (v as ImageView).setColorFilter(rest, android.graphics.PorterDuff.Mode.SRC_IN)
+                    else (v as ImageView).clearColorFilter()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                }
             }
             false
         }
@@ -731,6 +732,24 @@ class MainActivity : Activity() {
     private lateinit var playerPrev: ImageView
     private lateinit var playerPlay: ImageView
     private lateinit var playerNext: ImageView
+    private var playerPlaying = false
+
+    /** Toque no botao do player: fica azul agua e aumenta um pouco; ao soltar volta ao normal. */
+    private fun playerTouch(view: ImageView, onDown: () -> Unit, onUp: () -> Unit) {
+        view.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    onDown()
+                    v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    onUp()
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                }
+            }
+            false
+        }
+    }
     private var playerSession: MediaController? = null
     private var mediaAccess = true
 
@@ -749,7 +768,7 @@ class MainActivity : Activity() {
         // Radio: guarda a frequencia; toque no meio abre o app de radio configurado no icone Radio FM
         radioView = findViewById(R.id.radioView)
         val radioPrefs = getSharedPreferences("radio", MODE_PRIVATE)
-        radioView.setFrequency(radioPrefs.getFloat("freq", 100.9f))
+        radioView.setFrequency(100.9f) // frequencia padrao ao abrir
         // Conecta ao servico do radio da central: mostra a frequencia real e manda as trocas pelas setas
         // Nome da estacao guardado por frequencia: quando o radio esta desligado, mostra o ultimo nome recebido
         val namePrefs = getSharedPreferences("radio_names", MODE_PRIVATE)
@@ -775,27 +794,17 @@ class MainActivity : Activity() {
         }
         radioView.onOpen = { openRadioApp() }
         // Play/pause no canto do widget: liga ou desliga o radio pelo servico, sem abrir o app de radio
-        radioView.onTogglePower = {
-            if (radioView.playing) {
-                radioClient?.powerOff()
-                radioView.playing = false
-            } else if (holdRadioFocus()) {
-                radioClient?.powerOn()
-                radioView.playing = true
-            } else {
-                toast("Outro áudio está tocando")
-            }
-            if (!radioView.playing) releaseRadioFocus()
-            radioPrefs.edit().putBoolean("playing", radioView.playing).apply()
-        }
+        // Por enquanto, o play/pause abre o app de radio (o controle direto fica guardado no codigo)
+        radioView.onTogglePower = { openRadioApp() }
         // Equalizador: segue o audio que sai pelo sistema
         audioLevels = AudioLevels { levels -> radioView.post { radioView.levels = levels } }
         // Setas do radio: trocam pelas favoritas salvas no app de radio (mesmo caminho do botao de midia do carro)
         mediaClient = MediaClient(this)
         systemClient = SystemClient(this)
         // Depois de trocar de favorita, le a nova frequencia e o nome logo, sem esperar o ciclo de 1 s
-        radioView.onNext = { favoriteStep(true) }
-        radioView.onPrev = { favoriteStep(false) }
+        // Por enquanto, voltar e avancar abrem o app de radio (a troca de favoritas fica guardada no codigo)
+        radioView.onNext = { openRadioApp(); true }
+        radioView.onPrev = { openRadioApp(); true }
 
         // Card de mapa: abre o app do item GPS da lateral
         mapCard = findViewById(R.id.mapCard)
@@ -857,6 +866,13 @@ class MainActivity : Activity() {
         playerPrev = findViewById(R.id.playerPrev)
         playerPlay = findViewById(R.id.playerPlay)
         playerNext = findViewById(R.id.playerNext)
+        val cyanTint = 0xFF00FFFF.toInt()
+        val tintMode = android.graphics.PorterDuff.Mode.SRC_IN
+        playerTouch(playerPrev, { playerPrev.setColorFilter(cyanTint, tintMode) }, { playerPrev.clearColorFilter() })
+        playerTouch(playerNext, { playerNext.setColorFilter(cyanTint, tintMode) }, { playerNext.clearColorFilter() })
+        playerTouch(playerPlay,
+            { playerPlay.setImageResource(if (playerPlaying) R.drawable.ic_pause_circle_cyan else R.drawable.ic_play_circle_cyan) },
+            { playerPlay.setImageResource(if (playerPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle) })
 
         // Sem sessao direta, manda o comando de midia para o sistema (vale para o app que estiver tocando, inclusive via CarPlay/Bluetooth)
         playerPrev.setOnClickListener {
@@ -952,6 +968,7 @@ class MainActivity : Activity() {
         playerTitle.text = pmd?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Nada tocando"
         playerArtist.text = pmd?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
         val playing = player?.playbackState?.state == PlaybackState.STATE_PLAYING
+        playerPlaying = playing
         playerPlay.setImageResource(if (playing) R.drawable.ic_pause_circle else R.drawable.ic_play_circle)
 
         // Capa: bitmap enviado pelo app, ou URI da capa (baixada em segundo plano)

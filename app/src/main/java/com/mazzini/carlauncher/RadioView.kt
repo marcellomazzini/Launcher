@@ -114,6 +114,8 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         style = Paint.Style.FILL
         color = Color.WHITE
     }
+    // Botao apertado agora: 1 = voltar, 2 = avancar, 3 = play/pause (0 = nenhum)
+    private var pressZone = 0
 
     init {
         contentDescription = "Rádio FM"
@@ -142,8 +144,21 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     private var downX = 0f
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.action) {
-            MotionEvent.ACTION_DOWN -> { downX = e.x; return true }
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                pressZone = when {
+                    e.x > width - 48 * d && e.y < 48 * d -> 3
+                    e.x < width / 3f -> 1
+                    e.x > width - width / 3f -> 2
+                    else -> 0
+                }
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> { pressZone = 0; invalidate(); return true }
             MotionEvent.ACTION_UP -> {
+                pressZone = 0
+                invalidate()
                 if (abs(e.x - downX) > 20 * d) return true
                 val third = width / 3f
                 when {
@@ -194,10 +209,28 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         c.drawText("FM", groupX + textW + 8 * d, baseline, fmLabel)
 
         // Setas
-        drawChevron(c, 26 * d, h * 0.5f, -1)
-        drawChevron(c, w - 26 * d, h * 0.5f, 1)
+        // Zoom pequeno no botao apertado, para mostrar que o toque foi registrado
+        val zoom = 1.15f
+        val leftCx = 26 * d
+        val rightCx = w - 26 * d
+        val cy = h * 0.5f
+        c.save()
+        if (pressZone == 1) c.scale(zoom, zoom, leftCx, cy)
+        // Branco normal; azul agua so enquanto o botao esta apertado
+        chevron.color = if (pressZone == 1) cyan else Color.WHITE
+        drawChevron(c, leftCx, cy, -1)
+        c.restore()
+        c.save()
+        if (pressZone == 2) c.scale(zoom, zoom, rightCx, cy)
+        chevron.color = if (pressZone == 2) cyan else Color.WHITE
+        drawChevron(c, rightCx, cy, 1)
+        c.restore()
 
+        c.save()
+        if (pressZone == 3) c.scale(zoom, zoom, w - 24 * d, 24 * d)
+        powerIcon.color = if (pressZone == 3) cyan else Color.WHITE
         drawPower(c, w)
+        c.restore()
 
         // Equalizador: barras seguem o audio quando ha niveis; senao animacao padrao
         val bars = 18

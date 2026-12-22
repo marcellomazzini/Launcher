@@ -64,7 +64,7 @@ object LauncherStore {
         top = mutableListOf(
             Item("wifi", "Wi-Fi", "setting", "android.settings.WIFI_SETTINGS", order = 1),
             Item("bluetooth", "Bluetooth", "setting", "android.settings.BLUETOOTH_SETTINGS", order = 2),
-            Item("optimize", "Otimização", "action", "optimize", order = 3),
+            Item("optimize", "Otimização", "action", "optimize", order = 3, visible = false), // oculto por enquanto
             Item("launcher_settings", "Ajustes da Launcher", "action", "launcher_settings", order = 4)
         ),
         side = mutableListOf(
@@ -98,6 +98,8 @@ object LauncherStore {
                 // Nome antigo do item de Ajustes Android: passa a ser "Configurações"
                 it.bottom.find { b -> b.id == "settings" && b.label == "Ajustes Android" }?.label = "Configurações"
                 // Configurar do rodape volta a abrir o app Ajustes (configs antigas usavam a acao generica)
+                // Otimizacao oculta por enquanto (configs ja salvas tambem)
+                it.top.find { t -> t.id == "optimize" }?.visible = false
                 it.bottom.find { b -> b.id == "settings" && b.type == "setting" }?.let { b ->
                     b.type = "app"
                     b.target = "com.android.settings/.Settings"

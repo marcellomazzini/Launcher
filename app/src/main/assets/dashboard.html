@@ -158,6 +158,12 @@
   <div id="bottom"></div>
 </section>
 
+<section aria-labelledby="h-allapps">
+  <h2 id="h-allapps">Todos os Aplicativos</h2>
+  <p class="hint">Nome, ícone, mostrar ou ocultar, grupo (01, 02 ou 03) e ordem. Apps instalados pelo usuário (Play Store, pendrive, download, LocalSend) ficam sempre no grupo 01.</p>
+  <div id="allapps"></div>
+</section>
+
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
 <script>
@@ -165,6 +171,8 @@ let cfg = null;
 let apps = [];
 let lib = [];
 let timer = null;
+let allApps = [];
+let allTimer = null;
 
 const SYS = ['wifi','bluetooth','launcher_settings','vol_minus','volume_level','vol_plus','settings','all_apps'];
 const VOLUME_IDS = ['vol_minus','volume_level','vol_plus'];
@@ -396,11 +404,122 @@ $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
 $('city').addEventListener('input', save);
 
+// ---------- Todos os Aplicativos ----------
+function appThumb(a){
+  const t = Date.now();
+  if(a.icon === 'custom') return '/img/appicon/' + a.safe + '?t=' + t;
+  if(a.icon && a.icon.startsWith('ic_')) return '/img/lib/' + a.icon;
+  return '/img/appdef/' + a.safe + '?t=' + t;
+}
+
+function normalizeApps(){
+  [1,2,3].forEach(g => {
+    allApps.filter(x => x.group === g).sort((x,y) => x.order - y.order).forEach((x,i) => x.order = i);
+  });
+}
+
+function saveApps(){
+  clearTimeout(allTimer);
+  allTimer = setTimeout(async ()=>{
+    try{
+      await api('/api/allapps', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(allApps)});
+      msg('Salvo');
+    }catch(e){ msg(e.message, true); }
+  }, 500);
+}
+
+function moveApp(a, dir){
+  normalizeApps();
+  const same = allApps.filter(x => x.group === a.group).sort((x,y) => x.order - y.order);
+  const i = same.indexOf(a), j = i + dir;
+  if(i < 0 || j < 0 || j >= same.length) return;
+  const t = a.order; a.order = same[j].order; same[j].order = t;
+  normalizeApps(); saveApps(); renderApps();
+}
+
+function renderApps(){
+  const box = $('allapps');
+  box.innerHTML = '';
+  allApps.sort((a,b) => a.group - b.group || a.order - b.order);
+  allApps.forEach(a => {
+    const uid = 'app-' + a.safe;
+    const src = a.icon === 'custom' ? 'custom' : (a.icon && a.icon.startsWith('ic_') ? 'lib' : 'default');
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = `
+      <img class="thumb" src="${appThumb(a)}" alt="" onerror="this.style.display='none'">
+      <div class="grow">
+        <label for="n-${uid}">Nome</label>
+        <input type="text" id="n-${uid}" value="${esc(a.label)}">
+        <div class="small">Nome original: ${esc(a.base)}</div>
+        <label for="g-${uid}">Grupo</label>
+        <select id="g-${uid}">
+          <option value="1" ${a.group===1?'selected':''}>01 · Últimos instalados</option>
+          <option value="2" ${a.group===2?'selected':''}>02</option>
+          <option value="3" ${a.group===3?'selected':''}>03</option>
+        </select>
+        <label for="s-${uid}">Ícone</label>
+        <select id="s-${uid}">
+          <option value="default" ${src==='default'?'selected':''}>Padrão</option>
+          <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
+          <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
+        </select>
+        ${src === 'lib' ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
+          `<button type="button" data-lib="${n}" aria-pressed="${a.icon === n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
+        ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
+      </div>
+      <div class="col">
+        <label class="chk"><input type="checkbox" data-show ${a.hidden?'':'checked'}> Mostrar</label>
+        <button class="btn ghost icon" type="button" data-mv="-1" aria-label="Subir ${esc(a.label)}">▲</button>
+        <button class="btn ghost icon" type="button" data-mv="1" aria-label="Descer ${esc(a.label)}">▼</button>
+      </div>`;
+
+    r.querySelector('input[type=text]').addEventListener('input', e => {
+      a.label = e.target.value.trim() || a.base;
+      saveApps();
+    });
+    r.querySelector('[data-show]').addEventListener('change', e => {
+      a.hidden = !e.target.checked;
+      saveApps();
+    });
+    r.querySelector('select[id^="g-"]').addEventListener('change', e => {
+      a.group = parseInt(e.target.value, 10);
+      a.order = 1e9;   // vai para o fim do grupo
+      normalizeApps(); saveApps(); renderApps();
+    });
+    r.querySelector('select[id^="s-"]').addEventListener('change', e => {
+      if(e.target.value === 'default') a.icon = null;
+      else if(e.target.value === 'lib') a.icon = a.icon && a.icon.startsWith('ic_') ? a.icon : (lib[0] || 'ic_apps');
+      else a.icon = 'custom';
+      saveApps(); renderApps();
+    });
+    r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
+      a.icon = b.dataset.lib;
+      saveApps(); renderApps();
+    }));
+    const up = r.querySelector('[data-up]');
+    if(up) up.addEventListener('change', async e => {
+      const f = e.target.files[0];
+      if(!f) return;
+      try{
+        await api('/api/upload?kind=appicon&key=' + encodeURIComponent(a.key), {method:'POST', body: f});
+        a.icon = 'custom';
+        msg('Ícone atualizado');
+        renderApps();
+      }catch(err){ msg(err.message, true); }
+    });
+    r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => moveApp(a, parseInt(b.dataset.mv, 10))));
+    box.appendChild(r);
+  });
+}
+
 (async function init(){
   try{
     cfg = await api('/api/config');
     apps = await api('/api/apps');
     lib = await api('/api/library');
+    allApps = await api('/api/allapps');
+    renderApps();
     $('driver').value = cfg.driver || '';
     $('brand').value = cfg.brand || '';
     setBright();
