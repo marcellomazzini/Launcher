@@ -164,6 +164,13 @@
   <div id="allapps"></div>
 </section>
 
+<section aria-labelledby="h-update">
+  <h2 id="h-update">Atualização do CarLauncher</h2>
+  <p class="hint" id="upd-info">Verificando...</p>
+  <button id="upd-btn" disabled>Baixar e instalar</button>
+  <p class="hint">Depois de clicar, confirme a instalação na tela do carro.</p>
+</section>
+
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
 <script>
@@ -513,6 +520,27 @@ function renderApps(){
   });
 }
 
+async function checkUpdate(){
+  const box=$('upd-info'), btn=$('upd-btn');
+  try{
+    const u = await api('/api/update');
+    box.textContent = 'Versão instalada: ' + u.current + (u.available ? ' · nova versão disponível: ' + u.latest : ' · já está na última versão');
+    btn.disabled = !u.available;
+  }catch(e){
+    box.textContent = 'Não consegui verificar: ' + e.message;
+  }
+}
+
+async function startUpdate(){
+  const btn=$('upd-btn'); btn.disabled=true;
+  try{
+    await api('/api/update/install', {method:'POST'});
+    msg('Baixando. Confirme a instalação na tela do carro.');
+  }catch(e){
+    msg(e.message, true); btn.disabled=false;
+  }
+}
+
 (async function init(){
   try{
     cfg = await api('/api/config');
@@ -526,6 +554,8 @@ function renderApps(){
     $('city').value = cfg.city || '';
     refreshImgs();
     renderItems();
+    $('upd-btn').onclick = startUpdate;
+    checkUpdate();
   }catch(e){
     msg('Não consegui carregar: ' + e.message, true);
   }

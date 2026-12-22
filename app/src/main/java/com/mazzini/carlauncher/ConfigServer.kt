@@ -211,6 +211,8 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             method == "POST" && path == "/api/config" -> saveConfig(body, out)
             method == "POST" && path == "/api/upload" -> upload(params, body, out)
             method == "POST" && path == "/api/reset" -> reset(params, out)
+            method == "GET" && path == "/api/update" -> checkUpdate(out)
+            method == "POST" && path == "/api/update/install" -> startUpdate(out)
             method == "GET" && path.startsWith("/img/") -> image(path.removePrefix("/img/"), out)
             else -> send(out, 404, "text/plain; charset=utf-8", "Não encontrado".toByteArray(UTF8))
         }
@@ -333,6 +335,34 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val cfg = LauncherStore.load(ctx)
         cfg.all().find { it.id == id }?.icon = value
         LauncherStore.save(ctx, cfg)
+    }
+
+    private fun checkUpdate(out: OutputStream) {
+        try {
+            val i = UpdateChecker.check(ctx)
+            val o = org.json.JSONObject()
+                .put("current", i.current).put("latest", i.latest).put("available", i.available)
+                .put("tag", i.tag).put("notes", i.notes)
+            send(out, 200, JSON, o.toString().toByteArray(UTF8))
+        } catch (e: Exception) {
+            val o = org.json.JSONObject().put("error", "Não consegui verificar: ${e.message}")
+            send(out, 502, JSON, o.toString().toByteArray(UTF8))
+        }
+    }
+
+    /** Baixa a release mais nova e abre a confirmacao de instalacao no carro. */
+    private fun startUpdate(out: OutputStream) {
+        Thread {
+            try {
+                val i = UpdateChecker.check(ctx)
+                if (!i.available) return@Thread
+                val apk = UpdateChecker.download(ctx, i.url) ?: return@Thread
+                UpdateChecker.install(ctx, apk)
+            } catch (e: Exception) {
+                android.util.Log.w("ConfigServer", "Atualização falhou: ${e.message}")
+            }
+        }.start()
+        send(out, 200, JSON, org.json.JSONObject().put("ok", true).toString().toByteArray(UTF8))
     }
 
     private fun targetFile(params: Map<String, String>): File? = when (params["kind"]) {
