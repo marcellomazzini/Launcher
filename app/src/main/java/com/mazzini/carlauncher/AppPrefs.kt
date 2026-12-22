@@ -33,9 +33,9 @@ object AppPrefs {
         Fixed(listOf("bluetooth"), null, 2),
         Fixed(listOf("eq"), "Equalizador", 2),
         Fixed(listOf("radio"), null, 2),
-        Fixed(listOf("playstore"), null, 2),
+        Fixed(listOf("playstore"), "Apps Store", 2),
         Fixed(listOf("home"), "Launcher de Fábrica", 3),
-        Fixed(listOf("informacoesdoveiculo"), null, 3),
+        Fixed(listOf("informacoesdoveiculo"), "Informações do Veículo", 3),
         Fixed(listOf("ajustes"), null, 3),
         Fixed(listOf("configurar"), null, 3),
         Fixed(listOf("carsettings"), "Logotipo", 3),
@@ -52,7 +52,7 @@ object AppPrefs {
 
     /** Icones CarPlay (folhas de icones): nome normalizado do app -> drawable. Sem icone proprio, usa o do app. */
     private val SHEET_ICON: Map<String, String> = listOf(
-        "adobeacrobat", "ajustes", "androidauto", "arquivos", "autostarts", "bluetooth", "cfrontal",
+        "adobeacrobat", "ajustes", "bansifybrowser", "carlauncher", "androidauto", "arquivos", "autostarts", "bluetooth", "cfrontal",
         "carsettings", "carlink", "chrome", "configurar", "contatos", "cplink", "eq", "fakestandby", "fan",
         "galeria", "gravadordesom", "home", "informacoesdoveiculo", "ir", "localsend", "manual", "maps",
         "musica", "musicabt", "organicmaps", "playstore", "radio", "simpleradio", "stradaos", "swc",

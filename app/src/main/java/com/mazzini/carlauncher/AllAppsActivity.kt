@@ -45,8 +45,11 @@ class AllAppsActivity : Activity() {
         val tileH = (pageH - dp(80)) / 3 - dp(6)   // 3 linhas por pagina, com o titulo em cima
 
         val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (g in 1..3) {
-            val items = entries.filter { !it.hidden && it.group == g }.sortedBy { it.order }
+        // Duas secoes: "Apps" (grupo 1) e "Apps de Fábrica" (grupos 2 e 3, o 2 vem antes do 3)
+        val sections = listOf(listOf(1) to "Apps", listOf(2, 3) to "Apps de Fábrica")
+        for ((gs, title) in sections) {
+            val items = entries.filter { !it.hidden && it.group in gs }
+                .sortedWith(compareBy({ if (it.group == 2) 0 else if (it.group == 3) 1 else 0 }, { it.order }))
             items.chunked(15).forEachIndexed { pi, chunk ->
                 val page = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -55,7 +58,7 @@ class AllAppsActivity : Activity() {
                 }
                 // Titulo so na primeira pagina do grupo; nas outras fica o espaco vazio para alinhar
                 page.addView(TextView(this).apply {
-                    text = if (pi == 0) GROUP_TITLES[g] else " "
+                    text = if (pi == 0) title else " "
                     setTextColor(0xFF9E9E9E.toInt())
                     textSize = 13f
                     setPadding(dp(4), 0, 0, dp(6))
@@ -107,7 +110,7 @@ class AllAppsActivity : Activity() {
         }
         box.addView(ImageView(this).apply {
             setImageDrawable(AppPrefs.iconDrawable(this@AllAppsActivity, e))
-            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+            layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
         })
         box.addView(TextView(this).apply {
             text = e.label
@@ -198,7 +201,7 @@ class AllAppsActivity : Activity() {
     private fun groupMenu(e: AppPrefs.Entry) {
         AlertDialog.Builder(this)
             .setTitle("Mover ${e.label} para")
-            .setItems(arrayOf("01 · Últimos instalados", "02", "03")) { _, w ->
+            .setItems(arrayOf("Apps", "Apps de Fábrica (primeiros)", "Apps de Fábrica")) { _, w ->
                 e.group = w + 1
                 e.order = Long.MAX_VALUE / 2   // vai para o fim do grupo
                 commit()
@@ -264,6 +267,5 @@ class AllAppsActivity : Activity() {
     companion object {
         private const val REQ_WALL = 801
         private const val REQ_ICON = 802
-        private val GROUP_TITLES = mapOf(1 to "01 · Últimos instalados", 2 to "02", 3 to "03")
     }
 }

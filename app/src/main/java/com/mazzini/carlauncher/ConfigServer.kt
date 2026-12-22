@@ -51,6 +51,8 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             "ic_cp_arquivos",
             "ic_cp_autostarts",
             "ic_cp_bluetooth",
+            "ic_cp_bansifybrowser",
+            "ic_cp_carlauncher",
             "ic_cp_carlink",
             "ic_cp_carsettings",
             "ic_cp_cfrontal",

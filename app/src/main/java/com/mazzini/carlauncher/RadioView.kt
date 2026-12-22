@@ -47,8 +47,13 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     /** Estado do radio (tocando ou pausado): muda o icone de play/pause no canto. */
     var playing: Boolean = false
         set(value) { field = value; invalidate() }
-    /** Toque no icone de play/pause: liga ou desliga o radio sem abrir o app. */
+    /** Toque no icone de play/pause: liga ou desliga o radio sem abrir o app. Oculto por padrao (codigo guardado). */
     var onTogglePower: (() -> Unit)? = null
+    /** Mostra o icone de play/pause no canto. Desligado: o canto nao aparece e o toque cai na seta da direita. */
+    var showPowerButton: Boolean = false
+        set(value) { field = value; invalidate() }
+    /** Segurar o widget por alguns segundos (escolher o app que abre). */
+    var onLongPress: (() -> Unit)? = null
     /** Niveis do equalizador (0..1 por barra), vindos do audio. Null = animacao padrao. */
     var levels: FloatArray? = null
         set(value) { field = value; invalidate() }
@@ -122,7 +127,7 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     }
 
     fun setFrequency(f: Float) {
-        frequency = (Math.round(f * 10) / 10f).coerceIn(87.5f, 108.0f)
+        frequency = (Math.round(f * 10) / 10f).coerceIn(87.5f, 107.9f)
         invalidate()
     }
 
@@ -142,27 +147,48 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     }
 
     private var downX = 0f
+    private var downY = 0f
+    private var longFired = false
+    private val longPress = Runnable {
+        longFired = true
+        pressZone = 0
+        invalidate()
+        onLongPress?.invoke()
+    }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.action) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x
+                downY = e.y
+                longFired = false
                 pressZone = when {
-                    e.x > width - 48 * d && e.y < 48 * d -> 3
+                    showPowerButton && e.x > width - 48 * d && e.y < 48 * d -> 3
                     e.x < width / 3f -> 1
                     e.x > width - width / 3f -> 2
                     else -> 0
                 }
+                if (onLongPress != null) handler.postDelayed(longPress, LONG_PRESS_MS)
                 invalidate()
                 return true
             }
-            MotionEvent.ACTION_CANCEL -> { pressZone = 0; invalidate(); return true }
+            MotionEvent.ACTION_MOVE -> {
+                // Arrastou: nao e segurada
+                if (abs(e.x - downX) > 20 * d || abs(e.y - downY) > 20 * d) handler.removeCallbacks(longPress)
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPress)
+                pressZone = 0; invalidate(); return true
+            }
             MotionEvent.ACTION_UP -> {
+                handler.removeCallbacks(longPress)
                 pressZone = 0
                 invalidate()
+                if (longFired) return true
                 if (abs(e.x - downX) > 20 * d) return true
                 val third = width / 3f
                 when {
-                    e.x > width - 48 * d && e.y < 48 * d -> onTogglePower?.invoke()
+                    showPowerButton && e.x > width - 48 * d && e.y < 48 * d -> onTogglePower?.invoke()
                     e.x < third -> { if (onPrev?.invoke() != true) step(-0.1f) }
                     e.x > width - third -> { if (onNext?.invoke() != true) step(0.1f) }
                     else -> { performClick() }
@@ -226,11 +252,13 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         drawChevron(c, rightCx, cy, 1)
         c.restore()
 
-        c.save()
-        if (pressZone == 3) c.scale(zoom, zoom, w - 24 * d, 24 * d)
-        powerIcon.color = if (pressZone == 3) cyan else Color.WHITE
-        drawPower(c, w)
-        c.restore()
+        if (showPowerButton) {
+            c.save()
+            if (pressZone == 3) c.scale(zoom, zoom, w - 24 * d, 24 * d)
+            powerIcon.color = if (pressZone == 3) cyan else Color.WHITE
+            drawPower(c, w)
+            c.restore()
+        }
 
         // Equalizador: barras seguem o audio quando ha niveis; senao animacao padrao
         val bars = 18
@@ -275,5 +303,9 @@ class RadioView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
             lineTo(cx - dir * s / 2, cy + s)
         }
         c.drawPath(p, chevron)
+    }
+
+    companion object {
+        private const val LONG_PRESS_MS = 2000L
     }
 }

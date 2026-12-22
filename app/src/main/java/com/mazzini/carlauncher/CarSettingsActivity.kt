@@ -161,7 +161,7 @@ class CarSettingsActivity : Activity() {
             addView(button("Salvar") { save() })
             // Dica pequena e cinza no rodape: comando de conexao ADB
             addView(TextView(this@CarSettingsActivity).apply {
-                text = "Exemplo Conexão ADB:\nadb connect 172.20.10.5:5555"
+                text = "Exemplo Conexão ADB: adb connect 172.20.10.5:5555"
                 setTextColor(0xFF777777.toInt())
                 textSize = 11f
                 gravity = Gravity.CENTER

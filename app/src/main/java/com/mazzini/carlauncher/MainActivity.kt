@@ -769,6 +769,8 @@ class MainActivity : Activity() {
         radioView = findViewById(R.id.radioView)
         val radioPrefs = getSharedPreferences("radio", MODE_PRIVATE)
         radioView.setFrequency(100.9f) // frequencia padrao ao abrir
+        // Mostrar no widget a frequencia lida do carro (desligado por enquanto: fica sempre a padrao)
+        val showRadioReadback = false
         // Conecta ao servico do radio da central: mostra a frequencia real e manda as trocas pelas setas
         // Nome da estacao guardado por frequencia: quando o radio esta desligado, mostra o ultimo nome recebido
         val namePrefs = getSharedPreferences("radio_names", MODE_PRIVATE)
@@ -777,7 +779,8 @@ class MainActivity : Activity() {
             { f ->
                 // Frequencia mudou: limpa o nome da estacao anterior e mostra o nome salvo (ou "Buscando...")
                 val changed = Math.round(f * 10f) != Math.round(radioView.frequency * 10f)
-                radioView.setFrequency(f)
+                // Leitura do carro desligada por enquanto: o widget fica na frequencia padrao (100,9)
+                if (showRadioReadback) radioView.setFrequency(f)
                 // Sem nome salvo, o nome fica oculto ate o radio enviar a emissora
                 if (changed) radioView.stationName = namePrefs.getString(nameKey(f), null) ?: ""
                 else namePrefs.getString(nameKey(f), null)?.let { radioView.stationName = it }
@@ -793,6 +796,8 @@ class MainActivity : Activity() {
             radioClient?.setFreq(f)
         }
         radioView.onOpen = { openRadioApp() }
+        // Segurar o widget por alguns segundos: escolhe o app que abre o radio (mesma tela do icone Radio FM)
+        radioView.onLongPress = { startActivity(Intent(this, AppPickerActivity::class.java).putExtra("slot", "radio")) }
         // Play/pause no canto do widget: liga ou desliga o radio pelo servico, sem abrir o app de radio
         // Por enquanto, o play/pause abre o app de radio (o controle direto fica guardado no codigo)
         radioView.onTogglePower = { openRadioApp() }

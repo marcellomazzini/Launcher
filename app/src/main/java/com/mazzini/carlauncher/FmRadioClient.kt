@@ -133,7 +133,7 @@ class FmRadioClient(
         try {
             val i = Intent().setClassName(RADIO_PKG, RADIO_SERVICE)
             // O extra leva a frequencia atual em 10 kHz (como o servico usa). Sem frequencia conhecida, nao manda extra.
-            if (lastFreq > 0) i.putExtra(FM_FREQ_VALID, lastFreq)
+            if (inBand(lastFreq)) i.putExtra(FM_FREQ_VALID, lastFreq)
             ctx.startService(i)
         } catch (e: Exception) {
             Log.w(TAG, "Falha ao ligar o rádio: ${e.message}")
@@ -200,6 +200,7 @@ class FmRadioClient(
     /** Pede ao radio para sintonizar a frequencia (em MHz). */
     fun setFreq(mhz: Float) {
         val freq = Math.round(mhz * 100f)
+        if (!inBand(freq)) return
         if (remote == null) {
             // Ainda nao conectado: guarda a troca e aplica quando o servico conectar
             pendingFreq = freq
@@ -279,7 +280,15 @@ class FmRadioClient(
         }
     }
 
-    private fun deliver(freq10k: Int) {
+    private fun deliver(raw: Int) {
+        // O servico devolve a frequencia em kHz (ex.: 100900 = 100,9 MHz). Valores ja em
+        // 10 kHz ficam abaixo de 10800 e nao sao alterados; os de kHz sao convertidos.
+        val freq10k = if (raw > KHZ_LIMIT) raw / 10 else raw
+        // Valor fora da faixa FM e lixo do servico (ex.: 78,2 MHz durante uma busca): nao guarda nem mostra
+        if (!inBand(freq10k)) {
+            Log.w(TAG, "Frequência fora da faixa FM ignorada: $raw")
+            return
+        }
         if (freq10k != lastFreq) {
             lastFreq = freq10k
             Log.i(TAG, "Frequência do rádio = ${freq10k / 100f} MHz")
@@ -289,6 +298,12 @@ class FmRadioClient(
     }
 
     companion object {
+        /** Faixa FM do Brasil em 10 kHz: 87,50 a 107,90 MHz. 108,00 e o limite da busca do carro, nao uma estacao. */
+        private const val BAND_MIN = 8750
+        private const val BAND_MAX = 10790
+        /** Acima disso o valor ja vem em kHz. */
+        private const val KHZ_LIMIT = 10800
+        fun inBand(freq10k: Int): Boolean = freq10k in BAND_MIN..BAND_MAX
         private const val TAG = "FmRadioClient"
         private const val ACTION = "com.jancar.services.action.radio"
         private const val SERVICE_PKG = "com.jancar.services"
