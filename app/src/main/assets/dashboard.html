@@ -304,6 +304,7 @@ async function reset(kind, id){
 }
 
 const openLib = new Set();
+const appLibOpen = new Set();   // lista de apps: a grade so abre ao escolher Biblioteca
 function renderItems(){
   for(const g of ['top','side','bottom']){
     const box = $(g); box.innerHTML = '';
@@ -471,7 +472,7 @@ function renderApps(){
           <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
           <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
         </select>
-        ${src === 'lib' ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
+        ${src === 'lib' && appLibOpen.has(a.safe) ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
           `<button type="button" data-lib="${n}" aria-pressed="${a.icon === n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
         ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
       </div>
@@ -495,13 +496,14 @@ function renderApps(){
       normalizeApps(); saveApps(); renderApps();
     });
     r.querySelector('select[id^="s-"]').addEventListener('change', e => {
-      if(e.target.value === 'default') a.icon = null;
-      else if(e.target.value === 'lib') a.icon = a.icon && a.icon.startsWith('ic_') ? a.icon : (lib[0] || 'ic_apps');
-      else a.icon = 'custom';
+      if(e.target.value === 'default') { a.icon = null; appLibOpen.delete(a.safe); }
+      else if(e.target.value === 'lib') { a.icon = a.icon && a.icon.startsWith('ic_') ? a.icon : (lib[0] || 'ic_apps'); appLibOpen.add(a.safe); }
+      else { a.icon = 'custom'; appLibOpen.delete(a.safe); }
       saveApps(); renderApps();
     });
     r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
       a.icon = b.dataset.lib;
+      appLibOpen.delete(a.safe);   // fecha a biblioteca depois de escolher
       saveApps(); renderApps();
     }));
     const up = r.querySelector('[data-up]');

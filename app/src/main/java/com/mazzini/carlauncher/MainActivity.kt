@@ -717,8 +717,24 @@ class MainActivity : Activity() {
     private val progressTick = object : Runnable {
         override fun run() {
             updateProgress()
+            checkLogoChanged()
             handler.postDelayed(this, 1000)
         }
+    }
+
+    private var logoStamp = ""
+
+    /** Logo ou marca trocados pelo painel: aplica na hora, sem precisar sair e voltar ao launcher. */
+    private fun checkLogoChanged() {
+        val stamp = "" + File(filesDir, "logo.png").lastModified() + "/" +
+            File(filesDir, "launcher.json").lastModified() + "/" +
+            File(filesDir, ConfigServer.LOGO_REMOVED).exists()
+        if (stamp == logoStamp) return
+        val first = logoStamp.isEmpty()
+        logoStamp = stamp
+        if (first) return
+        cfg = LauncherStore.load(this)
+        applyLogo()
     }
     private lateinit var playerTitle: TextView
     private lateinit var playerArtist: TextView
@@ -904,6 +920,10 @@ class MainActivity : Activity() {
     }
 
     private fun openRadioApp() {
+        // Abrir o radio corta o som que estiver tocando (CarPlay, Bluetooth...)
+        playerSession?.let { s ->
+            if (s.playbackState?.state == PlaybackState.STATE_PLAYING) s.transportControls.pause()
+        }
         val target = cfg.side.find { it.id == "radio" }?.target
         if (!AppConfig.launch(this, target)) toast("Segure o ícone Rádio FM e escolha o app do rádio")
     }
