@@ -160,7 +160,23 @@ class MainActivity : Activity() {
         override fun onProviderDisabled(p: String) { speedView.setSpeed(null) }
     }
 
+    private val radioOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            if (radioView.playing) {
+                radioClient?.powerOff()
+                radioView.playing = false
+                getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val radioOffFilter = IntentFilter(RADIO_OFF_ACTION)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(radioOffReceiver, radioOffFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(radioOffReceiver, radioOffFilter)
+        }
         super.onCreate(savedInstanceState)
         AppFont.init(this)
         window.decorView.post { AppFont.apply(window.decorView) }

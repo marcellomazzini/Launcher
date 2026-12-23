@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 
+/** Broadcast interno: o CarLink foi aberto, o radio deve parar. */
+const val RADIO_OFF_ACTION = "com.mazzini.carlauncher.RADIO_OFF"
+
 object AppConfig {
     /**
      * Abre o app salvo. Aceita "pacote/atividade" ou so o "pacote"
@@ -23,6 +26,7 @@ object AppConfig {
             return false
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (target.lowercase().contains("carlink")) ctx.sendBroadcast(Intent(RADIO_OFF_ACTION).setPackage(ctx.packageName))
         return try {
             ctx.startActivity(intent)
             true
