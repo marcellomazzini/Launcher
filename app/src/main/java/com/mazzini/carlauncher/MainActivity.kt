@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         radioClient?.start()
         // Por enquanto o radio nao toca sozinho ao abrir o launcher ou ligar o carro
         radioView.playing = false
-        audioLevels?.start()
+        if (EQ_ENABLED) audioLevels?.start()
         mediaClient?.start()
         systemClient?.start()
         audioClient?.start()
@@ -757,6 +757,8 @@ class MainActivity : Activity() {
     private lateinit var radioView: RadioView
     private var radioClient: FmRadioClient? = null
     private var audioLevels: AudioLevels? = null
+    // Teste: o equalizador (Visualizer na sessao 0) pode interferir nos botoes do volante. False desliga.
+    private val EQ_ENABLED = false
     private var mediaClient: MediaClient? = null
     private var systemClient: SystemClient? = null
     private lateinit var playerCover: ImageView
