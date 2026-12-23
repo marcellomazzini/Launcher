@@ -56,8 +56,8 @@ object AppPrefs {
         "carsettings", "carlink", "chrome", "configurar", "contatos", "cplink", "eq", "fakestandby", "fan",
         "galeria", "gravadordesom", "home", "informacoesdoveiculo", "ir", "localsend", "manual", "maps",
         "musica", "musicabt", "organicmaps", "playstore", "radio", "simpleradio", "stradaos", "swc",
-        "termux", "tivimate", "video", "youtube"
-    ).associateWith { "ic_cp_$it" }
+        "termux", "tivimate", "video", "youtube", "aptoidetv"
+    ).associateWith { "ic_cp_$it" } + mapOf("materialfiles" to "ic_cp_arquivos")
 
     /** Ajuste salvo pelo usuario para um app (so os campos alterados ficam no arquivo). */
     class Ovr(
