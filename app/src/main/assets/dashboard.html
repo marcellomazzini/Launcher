@@ -474,6 +474,7 @@ function renderApps(){
         </select>
         ${src === 'lib' && appLibOpen.has(a.safe) ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
           `<button type="button" data-lib="${n}" aria-pressed="${a.icon === n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
+        ${src === 'lib' && !appLibOpen.has(a.safe) ? `<button type="button" class="btn ghost" data-libopen>Trocar ícone</button>` : ''}
         ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
       </div>
       <div class="col">
@@ -501,6 +502,8 @@ function renderApps(){
       else { a.icon = 'custom'; appLibOpen.delete(a.safe); }
       saveApps(); renderApps();
     });
+    const libOpenBtn = r.querySelector('[data-libopen]');
+    if(libOpenBtn) libOpenBtn.addEventListener('click', () => { appLibOpen.add(a.safe); renderApps(); });
     r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
       a.icon = b.dataset.lib;
       appLibOpen.delete(a.safe);   // fecha a biblioteca depois de escolher
