@@ -259,6 +259,7 @@ class MainActivity : Activity() {
         handler.post(tick)
         handler.post(weatherTimer)
         handler.post(mediaTimer)
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startGps()
     }
 
     override fun onPause() {
@@ -272,6 +273,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTimer)
         handler.removeCallbacks(mediaTimer)
+        stopGps()
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
@@ -279,6 +281,15 @@ class MainActivity : Activity() {
     }
 
     private var gpsStarted = false
+
+    // GPS so ligado com o launcher na tela: sem isso ele consome bateria mesmo com a central desligada
+    private fun stopGps() {
+        if (!gpsStarted) return
+        try {
+            (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locListener)
+        } catch (e: Exception) { }
+        gpsStarted = false
+    }
 
     private fun startGps() {
         if (gpsStarted) return
