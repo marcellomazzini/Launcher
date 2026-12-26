@@ -28,8 +28,12 @@ object AppPrefs {
     private class Fixed(val names: List<String>, val rename: String?, val group: Int)
 
     private val FIXED = listOf(
-        Fixed(listOf("arquivos"), null, 2),
-        Fixed(listOf("carlink"), "CarPlay", 2),
+        // Primeira pagina de Apps, nesta ordem (ver PINNED)
+        Fixed(listOf("carlink"), "CarPlay", 1),
+        Fixed(listOf("arquivos", "materialfiles"), "Arquivos", 1),
+        Fixed(listOf("localsend"), null, 1),
+        Fixed(listOf("organicmaps"), "Mapa", 1),
+        Fixed(listOf("bansifybrowser"), "Navegador Internet", 1),
         Fixed(listOf("bluetooth"), null, 2),
         Fixed(listOf("eq"), "Equalizador", 2),
         Fixed(listOf("radio"), null, 2),
@@ -44,8 +48,8 @@ object AppPrefs {
         Fixed(listOf("swc"), "Comandos do Volante", 3)
     )
 
-    /** Nomes trocados sem mudar grupo nem ordem (chave: nome normalizado do app original). */
-    private val RENAME = mapOf("bansifybrowser" to "Navegador Internet")
+    /** Apps que ficam no comeco da primeira pagina, nesta ordem. */
+    private val PINNED = listOf("carlink", "arquivos", "localsend", "organicmaps", "bansifybrowser")
 
     /** Ocultos por padrao (nao desativados). */
     private val HIDDEN = setOf("musica", "musicabt", "video", "contatos", "galeria", "cplink", "androidauto", "ir")
@@ -150,14 +154,16 @@ object AppPrefs {
         }
         return bases.map { b ->
             val o = ovr[b.key]
-            val baseLabel = b.fixed?.rename ?: RENAME[norm(b.label)] ?: b.label
+            val baseLabel = b.fixed?.rename ?: b.label
             // Apps instalados pelo usuario ficam sempre no grupo 01; depois vem os outros
             val defGroup = when {
                 b.side -> 1
                 b.fixed != null -> b.fixed.group
                 else -> 3
             }
+            val pin = b.fixed?.let { f -> PINNED.indexOfFirst { it in f.names } }?.takeIf { it >= 0 }
             val defOrder: Long = when {
+                pin != null -> -9_000_000_000_000L + pin   // primeira pagina, na ordem de PINNED
                 b.side -> -b.install   // mais recente primeiro
                 b.fixed != null -> b.fi.toLong()
                 else -> 1000L + b.idx

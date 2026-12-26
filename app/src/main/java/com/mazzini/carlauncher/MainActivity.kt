@@ -442,8 +442,15 @@ class MainActivity : Activity() {
 
         bottomBar.removeAllViews()
         volLevel = null
+        // Botoes de volume ocultos nas Configuracoes: os demais icones dividem a barra toda, com o mesmo espaco
+        val volHidden = cfg.bottom.any { it.type.startsWith("volume") && !it.visible }
         cfg.bottom.filter { it.visible }.sortedBy { it.order }.forEach { item ->
-            if (item.type == "volume_level") {
+            if (volHidden) {
+                val lp = LinearLayout.LayoutParams(0, dp(92), 1f)
+                lp.marginStart = dp(6)
+                lp.marginEnd = dp(6)
+                bottomBar.addView(makeIcon(item, if (item.highlight) dp(12) else 0), lp)
+            } else if (item.type == "volume_level") {
                 val tv = TextView(this)
                 tv.gravity = Gravity.CENTER
                 tv.setTextColor(0xFFFFFFFF.toInt())   // numero do volume em branco

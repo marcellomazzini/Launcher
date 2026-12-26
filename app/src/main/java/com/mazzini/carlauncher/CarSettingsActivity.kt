@@ -205,12 +205,13 @@ class CarSettingsActivity : Activity() {
             startActivity(Intent(this, AppsEditorActivity::class.java))
         })
         volCheck = CheckBox(this).apply {
-            text = "Mostrar botões de volume (- e +)"
+            text = "Ocultar botões de volume e número de volume"
             setTextColor(Color.WHITE)
             textSize = 16f
-            isChecked = cfg.all().any { it.id == "vol_minus" && it.visible }
+            isChecked = cfg.all().any { it.id == "vol_minus" && !it.visible }
         }
         editor.addView(volCheck)
+        editor.addView(hint("Use se a multimídia não tiver controle de volume. Os ícones do rodapé dividem a barra."))
         section("Topo", cfg.top.sortedBy { it.order })
         section("Aplicativos", cfg.side.sortedBy { it.order })
         section("Rodapé", bottomItems(cfg.bottom))
@@ -297,7 +298,7 @@ class CarSettingsActivity : Activity() {
             if (t.isNotEmpty()) item.label = t
         }
         visChecks.forEach { (item, cb) -> item.visible = cb.isChecked }
-        volCheck?.let { cb -> cfg.all().filter { it.id in VOLUME_IDS }.forEach { it.visible = cb.isChecked } }
+        volCheck?.let { cb -> cfg.all().filter { it.id in VOLUME_IDS }.forEach { it.visible = !cb.isChecked } }
     }
 
     private fun move(item: LauncherConfig.Item, dir: Int) {
