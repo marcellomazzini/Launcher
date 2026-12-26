@@ -75,8 +75,12 @@ object UpdateChecker {
                 apk.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
-            val intent = Intent(UpdateReceiver.ACTION).setPackage(ctx.packageName)
-            val pending = PendingIntent.getBroadcast(ctx, id, intent, PendingIntent.FLAG_UPDATE_CURRENT)
+            // Intent explicito para o receiver (sem intent-filter no manifesto, a acao sozinha nao chega)
+            val intent = Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION)
+            // O instalador preenche o status nesse intent: no Android 12+ precisa ser mutavel
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val pending = PendingIntent.getBroadcast(ctx, id, intent, flags)
             session.commit(pending.intentSender)
         }
     }
