@@ -162,12 +162,15 @@ class MainActivity : Activity() {
     }
 
     private val radioOffReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) {
-            if (radioView.playing) {
-                radioClient?.powerOff()
-                radioView.playing = false
-                getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
-            }
+        override fun onReceive(c: Context?, i: Intent?) { stopRadioIfPlaying() }
+    }
+
+    /** Para o rádio se ele estiver tocando. Usado quando o CarPlay assume o som. */
+    private fun stopRadioIfPlaying() {
+        if (radioView.playing) {
+            radioClient?.powerOff()
+            radioView.playing = false
+            getSharedPreferences("radio", MODE_PRIVATE).edit().putBoolean("playing", false).apply()
         }
     }
 
@@ -1110,6 +1113,10 @@ class MainActivity : Activity() {
             it.playbackState?.state == PlaybackState.STATE_PLAYING
         } ?: sessions.firstOrNull()
         playerSession = player
+        // CarPlay tocando (mesmo se aberto pelo inicio automatico) -> para o radio
+        if (sessions.any { it.packageName.contains("carlink", true) && it.playbackState?.state == PlaybackState.STATE_PLAYING }) {
+            stopRadioIfPlaying()
+        }
 
 
         if (!mediaAccess) {
