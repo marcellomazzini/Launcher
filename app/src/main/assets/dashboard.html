@@ -19,12 +19,21 @@
   }
   *{box-sizing:border-box}
   html,body{background:var(--bg);color:var(--text)}
-  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4;margin:0;padding:20px 16px 96px;max-width:680px;margin-inline:auto}
+  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4;margin:0;padding:24px 24px 96px;max-width:1180px;margin-inline:auto}
+  .layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+  .side{position:sticky;top:24px;background:#0a0a0a;border:1px solid var(--line);border-radius:18px;padding:18px}
+  .side header{margin-bottom:12px}
+  #jump{display:flex;flex-direction:column;gap:6px}
+  #jump a{display:block;padding:12px 14px;border-radius:12px;color:var(--muted);text-decoration:none;font-size:16px;font-weight:500}
+  #jump a:hover{background:#1a1a1a;color:var(--text)}
+  #jump a.on{background:#1e2a33;color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+  main{display:flex;flex-direction:column;gap:18px;min-width:0}
+  main section h2{scroll-margin-top:24px}
   :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
   header{margin-bottom:8px}
   h1{font-size:26px;font-weight:600;margin:0 0 4px;letter-spacing:.2px}
   .lead{color:var(--muted);font-size:15px;margin:0}
-  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:16px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:0}
   h2{font-size:18px;font-weight:600;margin:0 0 4px}
   .hint{color:var(--muted);font-size:14px;margin:2px 0 12px}
   label{display:block;font-size:15px;color:var(--muted);margin-top:12px}
@@ -65,14 +74,26 @@
        border:1px solid #3a3a3a;padding:12px 18px;border-radius:24px;font-size:16px;display:none;max-width:90vw;text-align:center}
   .msg.show{display:block}
   .msg.err{border-color:#ff8a80}
+  @media (max-width:760px){
+    body{padding:16px 14px 96px}
+    .layout{grid-template-columns:1fr;gap:16px}
+    .side{position:static;padding:14px}
+    #jump{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}
+    #jump a{white-space:nowrap;margin:0}
+  }
   @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div class="layout">
+<aside class="side">
 <header>
   <h1>Painel LauncherCar</h1>
   <p class="lead">As alterações são salvas sozinhas. Depois, volte à tela inicial da central para ver.</p>
 </header>
+<nav id="jump" aria-label="Seções do painel"></nav>
+</aside>
+<main>
 
 <section aria-labelledby="h-motorista">
   <h2 id="h-motorista">Motorista, marca e clima</h2>
@@ -164,9 +185,36 @@
   <div id="allapps"></div>
 </section>
 
+</main>
+</div>
+
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
 <script>
+// Menu da esquerda: um link para cada secao, com destaque da secao visivel
+(function(){
+  const jump = document.getElementById('jump');
+  const links = [];
+  document.querySelectorAll('main section').forEach(sec => {
+    const h = sec.querySelector('h2');
+    if(!h) return;
+    const a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent;
+    jump.appendChild(a);
+    links.push([sec, a]);
+  });
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if(!e.isIntersecting) return;
+        links.forEach(([sec, a]) => a.classList.toggle('on', sec === e.target));
+      });
+    }, {rootMargin: '-20% 0px -70% 0px'});
+    links.forEach(([sec]) => io.observe(sec));
+  }
+})();
+
 let cfg = null;
 let apps = [];
 let lib = [];
