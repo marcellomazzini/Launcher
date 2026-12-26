@@ -195,6 +195,7 @@ class MainActivity : Activity() {
         }
         super.onCreate(savedInstanceState)
         AppFont.init(this)
+        UpdateChecker.notifyIfAvailable(this)
         window.decorView.post { AppFont.apply(window.decorView) }
         setContentView(R.layout.activity_main)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager

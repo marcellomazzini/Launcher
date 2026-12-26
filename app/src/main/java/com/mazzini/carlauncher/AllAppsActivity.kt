@@ -96,6 +96,17 @@ class AllAppsActivity : Activity() {
         })
         val switchGrid = GridLayout(this).apply { columnCount = 5 }
         switchGrid.addView(switchTile)
+        val updateTile = TextView(this).apply {
+            text = "Atualizar"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setBackgroundColor(0x33FFFFFF)
+            layoutParams = GridLayout.LayoutParams().apply { width = tileW; height = tileH }
+            setOnClickListener { UpdateChecker.checkAndInstall(this@AllAppsActivity) }
+        }
+        switchGrid.addView(updateTile)
         switchPage.addView(switchGrid)
         strip.addView(switchPage, 0)
 
@@ -139,7 +150,7 @@ class AllAppsActivity : Activity() {
         }
         box.addView(ImageView(this).apply {
             setImageDrawable(AppPrefs.iconDrawable(this@AllAppsActivity, e))
-            layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
+            layoutParams = LinearLayout.LayoutParams(dp(80), dp(80))
         })
         box.addView(TextView(this).apply {
             text = e.label

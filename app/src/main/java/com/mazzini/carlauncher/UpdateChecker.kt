@@ -102,4 +102,44 @@ class UpdateReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    private fun toastMain(ctx: Context, msg: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Botao "Atualizar" da central: verifica, baixa e abre a confirmacao de instalacao. */
+    fun checkAndInstall(ctx: Context) {
+        Thread {
+            try {
+                val i = check(ctx)
+                if (!i.available) {
+                    toastMain(ctx, "Você já está na versão mais nova (${i.current})")
+                    return@Thread
+                }
+                toastMain(ctx, "Baixando a versão ${i.latest}...")
+                val apk = download(ctx, i.url)
+                if (apk == null) {
+                    toastMain(ctx, "Falha ao baixar a atualização")
+                    return@Thread
+                }
+                install(ctx, apk)
+            } catch (e: Exception) {
+                toastMain(ctx, "Não consegui verificar: ${e.message}")
+            }
+        }.start()
+    }
+
+    /** Ao ligar a central: avisa se houver versao nova. Sem internet, fica quieto. */
+    fun notifyIfAvailable(ctx: Context) {
+        Thread {
+            try {
+                val i = check(ctx)
+                if (i.available) toastMain(ctx, "Atualização ${i.latest} disponível: toque em Atualizar em Sistema")
+            } catch (e: Exception) {
+                // sem internet ao ligar: ignora
+            }
+        }.start()
+    }
 }
