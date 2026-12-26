@@ -194,11 +194,6 @@
   <div id="bottom"></div>
 </section>
 
-<section aria-labelledby="h-allapps">
-  <h2 id="h-allapps">Todos os Aplicativos</h2>
-  <p class="hint">Nome, ícone, mostrar ou ocultar, grupo (01, 02 ou 03) e ordem. Apps instalados pelo usuário (Play Store, pendrive, download, LocalSend) ficam sempre no grupo 01.</p>
-  <div id="allapps"></div>
-</section>
 
 </main>
 </div>
@@ -587,8 +582,6 @@ function renderApps(){
     cfg = await api('/api/config');
     apps = await api('/api/apps');
     lib = await api('/api/library');
-    allApps = await api('/api/allapps');
-    renderApps();
     $('driver').value = cfg.driver || '';
     $('brand').value = cfg.brand || '';
     setBright();
