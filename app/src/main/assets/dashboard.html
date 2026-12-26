@@ -106,6 +106,13 @@
   <p class="small">Sem internet, o clima fica oculto na tela inicial.</p>
 </section>
 
+<section aria-labelledby="h-theme">
+  <h2 id="h-theme">Tema</h2>
+  <label for="theme">Layout e cores da tela inicial</label>
+  <select id="theme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
+  <p class="small">Vale ao voltar para a tela inicial da central.</p>
+</section>
+
 <section aria-labelledby="h-logo">
   <h2 id="h-logo">Logotipo da marca</h2>
   <div class="pic">
@@ -452,6 +459,7 @@ $('mapReset').addEventListener('click', () => reset('map', null));
 $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
 $('city').addEventListener('input', save);
+$('theme').addEventListener('change', e => { cfg.theme = e.target.value; save(); });
 
 // ---------- Todos os Aplicativos ----------
 function appThumb(a){
@@ -577,6 +585,7 @@ function renderApps(){
     $('brand').value = cfg.brand || '';
     setBright();
     $('city').value = cfg.city || '';
+    $('theme').value = cfg.theme || 'padrao';
     refreshImgs();
     renderItems();
   }catch(e){

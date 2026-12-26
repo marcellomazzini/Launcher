@@ -198,10 +198,15 @@ class MainActivity : Activity() {
         AppFont.init(this)
         UpdateChecker.notifyIfAvailable(this)
         window.decorView.post { AppFont.apply(window.decorView) }
-        setContentView(R.layout.activity_main)
+        // Tema escolhido nos ajustes ou no painel do celular (padrao ou azul neon)
+        appliedTheme = LauncherStore.load(this).theme
+        setContentView(if (appliedTheme == "neon") R.layout.activity_main_neon else R.layout.activity_main)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         server = ConfigServer(this)
-        server.onChange = { runOnUiThread { cfg = LauncherStore.load(this@MainActivity); applyConfig() } }
+        server.onChange = { runOnUiThread {
+            cfg = LauncherStore.load(this@MainActivity)
+            if (cfg.theme != appliedTheme) recreate() else applyConfig()
+        } }
         server.start()
 
         logoImage = findViewById(R.id.logoImage)
@@ -264,8 +269,12 @@ class MainActivity : Activity() {
         )
     }
 
+    /** Tema em uso: se mudar nos ajustes ou no painel, a tela inicial e recriada com o novo layout. */
+    private var appliedTheme = "padrao"
+
     override fun onResume() {
         super.onResume()
+        if (LauncherStore.load(this).theme != appliedTheme) { recreate(); return }
         window.decorView.post { AppFont.apply(window.decorView) }
         cfg = LauncherStore.load(this)
         applyConfig()
@@ -413,7 +422,7 @@ class MainActivity : Activity() {
         rootLayout.background = if (custom != null) {
             BitmapDrawable(resources, custom)
         } else {
-            getDrawable(R.drawable.wallpaper_default)
+            getDrawable(if (cfg.theme == "neon") R.drawable.wallpaper_neon else R.drawable.wallpaper_default)
         }
         // Brilho ajustado no painel: 100 = original; abaixo escurece (preto), acima clareia (branco)
         val b = cfg.wallBright

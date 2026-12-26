@@ -148,6 +148,31 @@ class CarSettingsActivity : Activity() {
         dados.addView(c1)
         addSection("dados", "Dados", dados)
 
+        // Secao Tema: layout e cores da tela inicial (vale ao voltar para a tela inicial)
+        val temaBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        temaBody.addView(hint("O tema muda o layout e as cores da tela inicial. Vale ao voltar para a tela inicial."))
+        val temaBtns = mutableListOf<Button>()
+        val temaRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(14) }
+        }
+        fun temaBtn(text: String, id: String) = Button(this).apply {
+            this.text = text
+            isAllCaps = false
+            textSize = 16f
+            minimumHeight = dp(52)
+            tag = id
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
+            setOnClickListener { cfg.theme = id; scheduleAutoSave(); recolorTema(temaBtns) }
+        }
+        temaBtns.add(temaBtn("Padrão", "padrao"))
+        temaBtns.add(temaBtn("Azul neon", "neon"))
+        temaBtns.forEach { temaRow.addView(it) }
+        recolorTema(temaBtns)
+        temaBody.addView(temaRow)
+        addSection("tema", "Tema", temaBody)
+
         // Secao Imagens: logotipo, foto do carro e mapa
         val imgs = card("Imagens")
         imgs.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
@@ -204,6 +229,7 @@ class CarSettingsActivity : Activity() {
         addSection("sistema", "Sistema", sysPage)
 
         navRow("dados", "Dados")
+        navRow("tema", "Tema")
         navRow("imagens", "Imagens")
         navRow("apps", "Aplicativos")
         navRow("sistema", "Sistema")
@@ -538,6 +564,15 @@ class CarSettingsActivity : Activity() {
     // ---------- Salvar ----------
 
     private val autoSaveRunnable = Runnable { writeConfig() }
+
+    /** Destaca o tema escolhido: botao azul; os outros ficam escuros. */
+    private fun recolorTema(btns: List<Button>) {
+        btns.forEach { b ->
+            val on = cfg.theme == (b.tag as String)
+            b.background = box(if (on) ACCENT else CARD, if (on) null else 0xFF4A4A4A.toInt(), 12)
+            b.setTextColor(if (on) 0xFF00131C.toInt() else Color.WHITE)
+        }
+    }
 
     private fun scheduleAutoSave() {
         handler.removeCallbacks(autoSaveRunnable)
