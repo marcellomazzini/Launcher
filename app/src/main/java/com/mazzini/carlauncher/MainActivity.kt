@@ -170,7 +170,23 @@ class MainActivity : Activity() {
         }
     }
 
+    // Tela apagada = carro desligado: para o GPS mesmo se o launcher continuar na frente (ex.: overlay do CarPlay)
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> stopGps()
+                Intent.ACTION_SCREEN_ON -> {
+                    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startGps()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        registerReceiver(screenReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        })
         val radioOffFilter = IntentFilter(RADIO_OFF_ACTION)
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             registerReceiver(radioOffReceiver, radioOffFilter, Context.RECEIVER_NOT_EXPORTED)
