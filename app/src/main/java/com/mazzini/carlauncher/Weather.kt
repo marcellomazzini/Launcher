@@ -48,3 +48,21 @@ object Weather {
         else -> "Nublado"
     }
 }
+
+/** Localizacao aproximada pelo IP da internet (sem GPS e sem digitar cidade). Null se nao houver internet. */
+object IpLocation {
+    fun lookup(): Pair<Double, Double>? {
+        return try {
+            val conn = URL("https://ipwho.is/").openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            conn.disconnect()
+            val j = JSONObject(body)
+            if (!j.optBoolean("success", false)) return null
+            Pair(j.getDouble("latitude"), j.getDouble("longitude"))
+        } catch (e: Exception) {
+            null
+        }
+    }
+}

@@ -796,6 +796,7 @@ class MainActivity : Activity() {
                 }
             }
             // O carro se move: usa sempre a posicao atual do GPS; a cidade digitada so entra se nao houver GPS
+            // Ordem: GPS (se houver) -> localizacao pelo IP (sem digitar cidade) -> cidade digitada
             var lat: Double? = null
             var lon: Double? = null
             val loc = lastKnownLocation()
@@ -803,8 +804,14 @@ class MainActivity : Activity() {
                 lat = loc.latitude
                 lon = loc.longitude
             } else {
-                lat = cfg.lat
-                lon = cfg.lon
+                val ip = IpLocation.lookup()
+                if (ip != null) {
+                    lat = ip.first
+                    lon = ip.second
+                } else {
+                    lat = cfg.lat
+                    lon = cfg.lon
+                }
             }
             val la = lat
             val lo = lon
