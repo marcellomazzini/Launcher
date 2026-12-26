@@ -50,7 +50,9 @@ class AllAppsActivity : Activity() {
         for ((gs, title) in sections) {
             val items = entries.filter { !it.hidden && it.group in gs }
                 .sortedWith(compareBy({ if (it.group == 2) 0 else if (it.group == 3) 1 else 0 }, { it.order }))
-            items.chunked(15).forEachIndexed { pi, chunk ->
+            // Apps de Fabrica: o atalho "Trocar Launcher" fica como primeiro item da secao
+            val cells: List<AppPrefs.Entry?> = if (title == "Apps de Fábrica") listOf<AppPrefs.Entry?>(null) + items else items
+            cells.chunked(15).forEachIndexed { pi, chunk ->
                 val page = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(pad, dp(12), pad, dp(8))
@@ -64,51 +66,12 @@ class AllAppsActivity : Activity() {
                     setPadding(dp(4), 0, 0, dp(6))
                 })
                 val grid = GridLayout(this).apply { columnCount = 5 }
-                chunk.forEach { grid.addView(tile(it, tileW, tileH)) }
+                chunk.forEach { grid.addView(if (it == null) switchTile(tileW, tileH) else tile(it, tileW, tileH)) }
                 page.addView(grid)
                 strip.addView(page)
             }
         }
 
-        // Atalho fixo para a tela de trocar o launcher padrao (abre a lista de apps padrao do sistema)
-        val switchTile = TextView(this).apply {
-            text = "Trocar Launcher"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 14f
-            gravity = android.view.Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            setBackgroundColor(0x33FFFFFF)
-            layoutParams = GridLayout.LayoutParams().apply { width = tileW; height = tileH }
-            setOnClickListener {
-                startActivity(Intent("android.settings.HOME_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }
-        val switchPage = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, dp(12), pad, dp(8))
-            layoutParams = LinearLayout.LayoutParams(pageW, LinearLayout.LayoutParams.MATCH_PARENT)
-        }
-        switchPage.addView(TextView(this).apply {
-            text = "Sistema"
-            setTextColor(0xFF9E9E9E.toInt())
-            textSize = 13f
-            setPadding(dp(4), 0, 0, dp(6))
-        })
-        val switchGrid = GridLayout(this).apply { columnCount = 5 }
-        switchGrid.addView(switchTile)
-        val updateTile = TextView(this).apply {
-            text = "Atualizar"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 14f
-            gravity = android.view.Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            setBackgroundColor(0x33FFFFFF)
-            layoutParams = GridLayout.LayoutParams().apply { width = tileW; height = tileH }
-            setOnClickListener { UpdateChecker.checkAndInstall(this@AllAppsActivity) }
-        }
-        switchGrid.addView(updateTile)
-        switchPage.addView(switchGrid)
-        strip.addView(switchPage, 0)
 
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -138,6 +101,24 @@ class AllAppsActivity : Activity() {
         root.addView(shade, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+    }
+
+    /** Atalho para a tela de trocar o launcher padrao (abre a lista de apps padrao do sistema). */
+    private fun switchTile(w: Int, h: Int): View = TextView(this).apply {
+        text = "Trocar Launcher"
+        setTextColor(Color.WHITE)
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        setBackgroundColor(0x33FFFFFF)
+        layoutParams = GridLayout.LayoutParams().apply {
+            width = w
+            height = h
+            setMargins(dp(4), dp(4), dp(4), dp(4))
+        }
+        setOnClickListener {
+            startActivity(Intent("android.settings.HOME_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     private fun tile(e: AppPrefs.Entry, w: Int, h: Int): View {

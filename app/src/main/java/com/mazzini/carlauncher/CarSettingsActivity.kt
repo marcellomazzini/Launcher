@@ -149,6 +149,19 @@ class CarSettingsActivity : Activity() {
             setOnClickListener { confirmReboot() }
         })
 
+        // Atualiza o launcher pela propria central (verifica, baixa e pede confirmacao na tela)
+        root.addView(Button(this).apply {
+            text = "Atualizar launcher"
+            isAllCaps = false
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = box(CARD, 0xFF4A4A4A.toInt(), 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(14) }
+            setOnClickListener { UpdateChecker.checkAndInstall(this@CarSettingsActivity) }
+        })
+
         // Salvar fica fixo no rodape; so a lista rola
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
