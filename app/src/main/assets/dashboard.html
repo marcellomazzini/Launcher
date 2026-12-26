@@ -76,8 +76,9 @@
   .msg.err{border-color:#ff8a80}
   @media (max-width:760px){
     body{padding:16px 14px 96px}
-    .layout{grid-template-columns:1fr;gap:16px}
-    .side{position:static;padding:14px}
+    .layout{grid-template-columns:minmax(0,1fr);gap:16px}
+    .side{position:static;padding:14px;min-width:0;max-width:100%}
+    #jump{max-width:100%}
     #jump{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}
     #jump a{white-space:nowrap;margin:0}
   }
