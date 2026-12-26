@@ -191,7 +191,8 @@
 <section aria-labelledby="h-bottom">
   <h2 id="h-bottom">Rodapé</h2>
   <p class="hint">Volume: só nome e ícone. Os outros itens: nome, ordem e ícone.</p>
-  <div id="bottom"></div>
+  <label class="chk" style="margin:0 0 12px"><input type="checkbox" id="hidevol"> Ocultar botões de volume e número de volume</label>
+<div id="bottom"></div>
 </section>
 
 
@@ -590,6 +591,12 @@ function renderApps(){
     $('theme').value = cfg.theme || 'padrao';
     refreshImgs();
     renderItems();
+    $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));
+    $('hidevol').onchange = (e) => {
+      ['top','side','bottom'].forEach(g => cfg[g].forEach(it => { if (VOLUME_IDS.includes(it.id)) it.visible = !e.target.checked; }));
+      renderItems();
+      save();
+    };
   }catch(e){
     msg('Não consegui carregar: ' + e.message, true);
   }
