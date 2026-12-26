@@ -214,6 +214,11 @@ class MainActivity : Activity() {
         logoText.setOnLongClickListener(openLogoPicker)
         clockText = findViewById(R.id.clockText)
         clockText.setTextColor(0xFF00FFFF.toInt())   // mesma cor do velocimetro
+        // Toque no relogio abre as configuracoes de data e hora do Android
+        clockText.setOnClickListener {
+            try { startActivity(Intent(android.provider.Settings.ACTION_DATE_SETTINGS)) }
+            catch (e: Exception) { toast("Não consegui abrir as configurações do relógio") }
+        }
         dateText = findViewById(R.id.dateText)
         weatherBox = findViewById(R.id.weatherBox)
         weatherTemp = findViewById(R.id.weatherTemp)

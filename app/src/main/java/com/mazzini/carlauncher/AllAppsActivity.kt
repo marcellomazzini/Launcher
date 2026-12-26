@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -104,21 +103,34 @@ class AllAppsActivity : Activity() {
     }
 
     /** Atalho para a tela de trocar o launcher padrao (abre a lista de apps padrao do sistema). */
-    private fun switchTile(w: Int, h: Int): View = TextView(this).apply {
-        text = "Trocar Launcher"
-        setTextColor(Color.WHITE)
-        textSize = 14f
-        gravity = Gravity.CENTER
-        setPadding(dp(8), dp(8), dp(8), dp(8))
-        setBackgroundColor(0x33FFFFFF)
-        layoutParams = GridLayout.LayoutParams().apply {
+    /** Mesmo formato dos outros apps: icone + nome. Abre a tela de trocar launcher do Android. */
+    private fun switchTile(w: Int, h: Int): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(6), dp(10), dp(6), dp(8))
+            setOnClickListener {
+                startActivity(Intent("android.settings.HOME_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        box.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_cp_trocarlauncher)
+            layoutParams = LinearLayout.LayoutParams(dp(80), dp(80))
+        })
+        box.addView(TextView(this).apply {
+            text = "Trocar Launcher"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            gravity = Gravity.CENTER
+            maxLines = 2
+            setPadding(0, dp(6), 0, 0)
+        })
+        box.layoutParams = GridLayout.LayoutParams().apply {
             width = w
             height = h
             setMargins(dp(4), dp(4), dp(4), dp(4))
         }
-        setOnClickListener {
-            startActivity(Intent("android.settings.HOME_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+        return box
     }
 
     private fun tile(e: AppPrefs.Entry, w: Int, h: Int): View {
@@ -138,8 +150,7 @@ class AllAppsActivity : Activity() {
             setTextColor(Color.WHITE)
             textSize = 13f
             gravity = Gravity.CENTER
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
+            maxLines = 2   // quebra nas palavras; sem "..." para nao cortar o nome
             setPadding(0, dp(6), 0, 0)
         })
         box.layoutParams = GridLayout.LayoutParams().apply {

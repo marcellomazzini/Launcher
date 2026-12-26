@@ -44,6 +44,9 @@ object AppPrefs {
         Fixed(listOf("swc"), "Comandos do Volante", 3)
     )
 
+    /** Nomes trocados sem mudar grupo nem ordem (chave: nome normalizado do app original). */
+    private val RENAME = mapOf("bansifybrowser" to "Navegador Internet")
+
     /** Ocultos por padrao (nao desativados). */
     private val HIDDEN = setOf("musica", "musicabt", "video", "contatos", "galeria", "cplink", "androidauto", "ir")
 
@@ -147,7 +150,7 @@ object AppPrefs {
         }
         return bases.map { b ->
             val o = ovr[b.key]
-            val baseLabel = b.fixed?.rename ?: b.label
+            val baseLabel = b.fixed?.rename ?: RENAME[norm(b.label)] ?: b.label
             // Apps instalados pelo usuario ficam sempre no grupo 01; depois vem os outros
             val defGroup = when {
                 b.side -> 1
