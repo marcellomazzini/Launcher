@@ -151,6 +151,7 @@ class MainActivity : Activity() {
 
     private val locListener = object : LocationListener {
         override fun onLocationChanged(loc: Location) {
+            lastGpsFixAt = SystemClock.elapsedRealtime()
             // Com fix de GPS parado, a velocidade e 0 (nao "--")
             val kmh = if (loc.hasSpeed()) (loc.speed * 3.6f).toInt() else 0
             speedView.setSpeed(kmh)
@@ -472,11 +473,12 @@ class MainActivity : Activity() {
         statusIcons.clear()
         lastWifiLevel = null
         lastBtLevel = null
+        lastGpsLevel = null
         cfg.top.filter { it.visible }.sortedBy { it.order }.forEach { item ->
             val lp = LinearLayout.LayoutParams(dp(32), dp(32))
             lp.marginStart = dp(14)
             val v = makeIcon(item, 0)
-            if (item.id == "wifi" || item.id == "bluetooth") statusIcons[item.id] = v
+            if (item.id == "wifi" || item.id == "bluetooth" || item.id == "gps_status") statusIcons[item.id] = v
             topIcons.addView(v, lp)
         }
 
@@ -519,6 +521,19 @@ class MainActivity : Activity() {
     // 1 = ligado sem conexao, 0 = desligado. Atualiza a cada 500 ms junto com o relogio.
     private val statusIcons = HashMap<String, ImageView>()
     private var lastWifiLevel: Int? = null
+    private var lastGpsLevel: Int? = null
+    /** Momento (relogio do aparelho) do ultimo fix do GPS; 0 = nunca recebeu. */
+    private var lastGpsFixAt = 0L
+
+    /** 2 = GPS ligado e recebendo posicao, 1 = ligado sem posicao ainda, 0 = desligado. */
+    private fun gpsLevel(): Int = try {
+        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        when {
+            !lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> 0
+            lastGpsFixAt != 0L && SystemClock.elapsedRealtime() - lastGpsFixAt < 15_000L -> 2
+            else -> 1
+        }
+    } catch (e: Exception) { 0 }
     private var lastBtLevel: Int? = null
 
     private fun wifiLevel(): Int = try {
@@ -566,6 +581,11 @@ class MainActivity : Activity() {
         if (b != lastBtLevel) {
             lastBtLevel = b
             statusIcons["bluetooth"]?.alpha = alphaFor(b)
+        }
+        val g = gpsLevel()
+        if (g != lastGpsLevel) {
+            lastGpsLevel = g
+            statusIcons["gps_status"]?.alpha = alphaFor(g)
         }
     }
 

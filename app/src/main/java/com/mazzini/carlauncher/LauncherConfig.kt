@@ -40,6 +40,7 @@ object LauncherStore {
     val DEFAULT_ICONS: Map<String, String> = mapOf(
         "wifi" to "ic_wifi",
         "bluetooth" to "ic_bt",
+        "gps_status" to "ic_gps_status",
         "optimize" to "ic_rocket",
         "launcher_settings" to "ic_ajustar",
         "radio" to "ic_radio",
@@ -64,6 +65,7 @@ object LauncherStore {
         top = mutableListOf(
             Item("wifi", "Wi-Fi", "setting", "android.settings.WIFI_SETTINGS", order = 1),
             Item("bluetooth", "Bluetooth", "setting", "android.settings.BLUETOOTH_SETTINGS", order = 2),
+            Item("gps_status", "GPS", "setting", "android.settings.LOCATION_SOURCE_SETTINGS", order = 3),
             Item("optimize", "Otimização", "action", "optimize", order = 3, visible = false), // oculto por enquanto
             Item("launcher_settings", "Ajustes da Launcher", "action", "launcher_settings", order = 4)
         ),
