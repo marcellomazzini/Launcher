@@ -174,8 +174,9 @@ object AppPrefs {
                 baseLabel = baseLabel,
                 label = o?.label ?: baseLabel,
                 hidden = o?.hidden ?: b.defHidden,
-                group = o?.group ?: defGroup,
-                order = o?.order?.toLong() ?: defOrder,
+                // Os apps de PINNED ficam sempre na ordem padrao (primeira pagina), mesmo com ordem salva antes
+                group = if (pin != null) 1 else (o?.group ?: defGroup),
+                order = if (pin != null) defOrder else (o?.order?.toLong() ?: defOrder),
                 icon = o?.icon ?: SHEET_ICON[norm(b.label)]
             )
         }.sortedWith(compareBy({ it.group }, { it.order })).toMutableList()
