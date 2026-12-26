@@ -80,29 +80,6 @@ object UpdateChecker {
             session.commit(pending.intentSender)
         }
     }
-}
-
-/** Recebe o resultado da instalacao: pede a confirmacao na tela ou avisa o resultado. */
-class UpdateReceiver : BroadcastReceiver() {
-    companion object {
-        const val ACTION = "com.mazzini.carlauncher.INSTALL_RESULT"
-    }
-
-    override fun onReceive(ctx: Context, intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (confirm != null) ctx.startActivity(confirm)
-            }
-            PackageInstaller.STATUS_SUCCESS -> Toast.makeText(ctx, "CarLauncher atualizado", Toast.LENGTH_LONG).show()
-            else -> {
-                val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "erro desconhecido"
-                Toast.makeText(ctx, "Atualização não instalada: $why", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
     private fun toastMain(ctx: Context, msg: String) {
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
@@ -142,4 +119,28 @@ class UpdateReceiver : BroadcastReceiver() {
             }
         }.start()
     }
+
+}
+
+/** Recebe o resultado da instalacao: pede a confirmacao na tela ou avisa o resultado. */
+class UpdateReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION = "com.mazzini.carlauncher.INSTALL_RESULT"
+    }
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (confirm != null) ctx.startActivity(confirm)
+            }
+            PackageInstaller.STATUS_SUCCESS -> Toast.makeText(ctx, "CarLauncher atualizado", Toast.LENGTH_LONG).show()
+            else -> {
+                val why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "erro desconhecido"
+                Toast.makeText(ctx, "Atualização não instalada: $why", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
 }
