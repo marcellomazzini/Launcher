@@ -81,7 +81,7 @@
   <label for="brand">Nome da marca (aparece se não houver logotipo)</label>
   <input type="text" id="brand" autocomplete="off">
   <label for="city">Cidade (para o clima)</label>
-  <input type="text" id="city" placeholder="Ex.: Guarujá, SP" autocomplete="off">
+  <input type="text" id="city" placeholder="Ex.: São Paulo, SP" autocomplete="off">
   <p class="small">Sem internet, o clima fica oculto na tela inicial.</p>
 </section>
 
@@ -162,13 +162,6 @@
   <h2 id="h-allapps">Todos os Aplicativos</h2>
   <p class="hint">Nome, ícone, mostrar ou ocultar, grupo (01, 02 ou 03) e ordem. Apps instalados pelo usuário (Play Store, pendrive, download, LocalSend) ficam sempre no grupo 01.</p>
   <div id="allapps"></div>
-</section>
-
-<section aria-labelledby="h-update">
-  <h2 id="h-update">Atualização do CarLauncher</h2>
-  <p class="hint" id="upd-info">Verificando...</p>
-  <button id="upd-btn" disabled>Baixar e instalar</button>
-  <p class="hint">Depois de clicar, confirme a instalação na tela do carro.</p>
 </section>
 
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
@@ -525,27 +518,6 @@ function renderApps(){
   });
 }
 
-async function checkUpdate(){
-  const box=$('upd-info'), btn=$('upd-btn');
-  try{
-    const u = await api('/api/update');
-    box.textContent = 'Versão instalada: ' + u.current + (u.available ? ' · nova versão disponível: ' + u.latest : ' · já está na última versão');
-    btn.disabled = !u.available;
-  }catch(e){
-    box.textContent = 'Não consegui verificar: ' + e.message;
-  }
-}
-
-async function startUpdate(){
-  const btn=$('upd-btn'); btn.disabled=true;
-  try{
-    await api('/api/update/install', {method:'POST'});
-    msg('Baixando. Confirme a instalação na tela do carro.');
-  }catch(e){
-    msg(e.message, true); btn.disabled=false;
-  }
-}
-
 (async function init(){
   try{
     cfg = await api('/api/config');
@@ -559,8 +531,6 @@ async function startUpdate(){
     $('city').value = cfg.city || '';
     refreshImgs();
     renderItems();
-    $('upd-btn').onclick = startUpdate;
-    checkUpdate();
   }catch(e){
     msg('Não consegui carregar: ' + e.message, true);
   }

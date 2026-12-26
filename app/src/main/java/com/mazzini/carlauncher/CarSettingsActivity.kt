@@ -22,6 +22,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -57,49 +58,79 @@ class CarSettingsActivity : Activity() {
         // Abertura pela tela inicial (segurar o carro): ja abre a escolha da imagem
         intent.getStringExtra("pick")?.let { if (it == "car" || it == "logo" || it == "map") pick(it) }
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(28))
-            setBackgroundColor(Color.BLACK)
-        }
-        // Cabecalho: titulo a esquerda e QR code pequeno a direita, na mesma linha
+        // Painel em duas colunas: menu a esquerda e uma secao por vez a direita (como o painel do carro)
         val ip = ConfigServer.localIp() ?: "IP-da-central"
         val url = "http://$ip:8080"
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(TextView(this).apply {
-            text = "Ajustes da central"
-            setTextColor(Color.WHITE)
-            textSize = 26f
-            typeface = AppFont.regular()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val qrBox = LinearLayout(this).apply {
+        val nav = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.END
+            setBackgroundColor(0xFF0A0A0A.toInt())
+            setPadding(dp(16), dp(20), dp(16), dp(20))
         }
-        qrBox.addView(TextView(this).apply {
-            text = "Ajustar pelo celular"
-            setTextColor(MUTED)
-            textSize = 11f
-            typeface = AppFont.light()
+        nav.addView(TextView(this).apply {
+            text = "Ajustes"
+            setTextColor(Color.WHITE)
+            textSize = 28f
+            typeface = AppFont.regular()
         })
-        qrBox.addView(ImageView(this).apply {
-            setImageBitmap(qrBitmap(url, dp(96)))
+        nav.addView(ImageView(this).apply {
+            setImageBitmap(qrBitmap(url, dp(120)))
             contentDescription = "Código QR com o endereço $url"
-            layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { topMargin = dp(4) }
+            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120)).apply { topMargin = dp(14) }
         })
-        qrBox.addView(TextView(this).apply {
-            text = url
+        nav.addView(TextView(this).apply {
+            text = "Ajustar pelo celular\n$url"
             setTextColor(MUTED)
             textSize = 11f
             typeface = AppFont.light()
+            setPadding(0, dp(6), 0, dp(18))
         })
-        header.addView(qrBox)
-        root.addView(header)
-        root.addView(hint("As alterações valem ao tocar em Salvar."))
 
+        val content = FrameLayout(this)
+        val pageViews = LinkedHashMap<String, View>()
+        val navRows = LinkedHashMap<String, TextView>()
+        fun showPage(key: String) {
+            pageViews.forEach { (k, v) -> v.visibility = if (k == key) View.VISIBLE else View.GONE }
+            navRows.forEach { (k, t) ->
+                val on = k == key
+                t.background = box(if (on) 0xFF1E2A33.toInt() else Color.TRANSPARENT, null, 12)
+                t.setTextColor(if (on) Color.WHITE else MUTED)
+            }
+        }
+        fun addSection(key: String, title: String, body: View) {
+            val page = ScrollView(this).apply {
+                setBackgroundColor(Color.BLACK)
+                addView(LinearLayout(this@CarSettingsActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(24), dp(20), dp(24), dp(20))
+                    addView(TextView(this@CarSettingsActivity).apply {
+                        text = title
+                        setTextColor(Color.WHITE)
+                        textSize = 24f
+                        typeface = AppFont.regular()
+                    })
+                    addView(body)
+                })
+            }
+            pageViews[key] = page
+            content.addView(page, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        fun navRow(key: String, text: String) {
+            val t = TextView(this).apply {
+                this.text = text
+                textSize = 18f
+                typeface = AppFont.regular()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                setOnClickListener { showPage(key) }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(8) }
+            }
+            navRows[key] = t
+            nav.addView(t)
+        }
+
+        // Secao Dados: nome, marca e cidade
+        val dados = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        dados.addView(hint("As alterações valem ao tocar em Salvar."))
         val c1 = card("Seus dados")
         c1.addView(label("Nome do motorista"))
         driverEdit = edit(cfg.driver)
@@ -114,27 +145,35 @@ class CarSettingsActivity : Activity() {
         watch(cityEdit)
         c1.addView(cityEdit)
         c1.addView(hint("Sem internet, o clima fica oculto na tela inicial."))
-        c1.addView(label("Imagens"))
-        c1.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
+        dados.addView(c1)
+        addSection("dados", "Dados", dados)
+
+        // Secao Imagens: logotipo, foto do carro e mapa
+        val imgs = card("Imagens")
+        imgs.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
         imagesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        c1.addView(imagesBox)
+        imgs.addView(imagesBox)
         renderImages()
         val mapSize = getSharedPreferences("launcher_ui", MODE_PRIVATE).getString("map_size", null)
-        c1.addView(hint(
+        imgs.addView(hint(
             if (mapSize != null) "Tamanho do mapa: ${mapSize.replace("x", " x ")} px. A imagem é recortada para preencher o espaço."
             else "Tamanho do mapa: abra a tela inicial uma vez para medir o espaço."
         ))
-        root.addView(c1)
+        addSection("imagens", "Imagens", imgs)
 
+        // Secao Aplicativos: lista, ocultar, grupo e ordem
         val c2 = card("")
         editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         c2.addView(editor)
-        root.addView(c2)
         renderEditor()
+        addSection("apps", "Aplicativos", c2)
 
+        // Secao Sistema: reiniciar multimidia (oculto) e atualizar o launcher
+        val sysPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sysPage.addView(hint("Atualizar baixa a versão mais nova do CarLauncher e pede confirmação na tela."))
         // Reinicia so a multimidia (Android do aparelho), com confirmacao antes
         // Oculto por enquanto (a funcao continua no codigo)
-        root.addView(Button(this).apply {
+        sysPage.addView(Button(this).apply {
             visibility = android.view.View.GONE
             text = "Reiniciar Central Multimídia"
             isAllCaps = false
@@ -150,7 +189,7 @@ class CarSettingsActivity : Activity() {
         })
 
         // Atualiza o launcher pela propria central (verifica, baixa e pede confirmacao na tela)
-        root.addView(Button(this).apply {
+        sysPage.addView(Button(this).apply {
             text = "Atualizar launcher"
             isAllCaps = false
             textSize = 16f
@@ -162,11 +201,14 @@ class CarSettingsActivity : Activity() {
             setOnClickListener { UpdateChecker.checkAndInstall(this@CarSettingsActivity) }
         })
 
-        // Salvar fica fixo no rodape; so a lista rola
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.BLACK)
-            addView(root)
-        }
+        addSection("sistema", "Sistema", sysPage)
+
+        navRow("dados", "Dados")
+        navRow("imagens", "Imagens")
+        navRow("apps", "Aplicativos")
+        navRow("sistema", "Sistema")
+        showPage("dados")
+
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
@@ -181,11 +223,17 @@ class CarSettingsActivity : Activity() {
                 setPadding(0, dp(8), 0, 0)
             })
         }
-        setContentView(LinearLayout(this).apply {
+        val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
-            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(footer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.BLACK)
+            addView(nav, LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         })
     }
 
