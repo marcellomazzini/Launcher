@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
+import android.view.KeyEvent
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
@@ -163,6 +164,12 @@ class AllAppsActivity : Activity() {
 
     private fun launch(e: AppPrefs.Entry) {
         val a = e.info.activityInfo
+        // Abrir o radio pela lista tambem para o CarPlay (mesma regra da tela inicial)
+        if (a.packageName.lowercase().contains("radio")) {
+            val audio = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        }
         // Mesma regra de AppConfig.launch: abrir o CarPlay corta o rádio
         if (a.packageName.lowercase().contains("carlink") || a.name.lowercase().contains("carlink")) {
             sendBroadcast(Intent(RADIO_OFF_ACTION).setPackage(packageName))

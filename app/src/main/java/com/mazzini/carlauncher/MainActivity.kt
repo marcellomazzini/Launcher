@@ -1054,12 +1054,11 @@ class MainActivity : Activity() {
     private fun openRadioApp() {
         // Abrir o radio corta o som que estiver tocando (CarPlay, Bluetooth...)
         // So um som por vez: se o radio ja toca, nao mexe no outro app (nem para o radio)
-        if (!radioView.playing) {
-            val s = playerSession
-            if (s != null && s.playbackState?.state == PlaybackState.STATE_PLAYING) s.transportControls.pause()
-            // A tecla de pausa do sistema sempre vai junto: alcanca o CarPlay mesmo quando ele ignora o pause() da sessao
-            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
-        }
+        // O CarPlay (ou qualquer sessao tocando) sempre para ao abrir o radio
+        val s = playerSession
+        if (s != null && s.playbackState?.state == PlaybackState.STATE_PLAYING) s.transportControls.pause()
+        // A tecla de pausa do sistema tambem vai, para alcançar o CarPlay quando ele ignora o pause() da sessao
+        if (!radioView.playing) sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
         val target = cfg.side.find { it.id == "radio" }?.target
         if (!AppConfig.launch(this, target)) toast("Segure o ícone Rádio FM e escolha o app do rádio")
     }
