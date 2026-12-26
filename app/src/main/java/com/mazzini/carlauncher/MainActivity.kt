@@ -274,7 +274,8 @@ class MainActivity : Activity() {
         audioClient?.start()
         handler.post(tick)
         handler.post(weatherTimer)
-        handler.post(mediaTimer)
+        // Teste do volante: a consulta de midia a cada 2s (getActiveSessions) pode competir com o CarPlay pelos botoes. False desliga.
+        if (MEDIA_POLL_ENABLED) handler.post(mediaTimer)
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startGps()
     }
 
@@ -786,6 +787,7 @@ class MainActivity : Activity() {
     private var audioLevels: AudioLevels? = null
     // Teste: o equalizador (Visualizer na sessao 0) pode interferir nos botoes do volante. False desliga.
     private val EQ_ENABLED = false
+    private val MEDIA_POLL_ENABLED = false
     private var mediaClient: MediaClient? = null
     private var systemClient: SystemClient? = null
     private lateinit var playerCover: ImageView
