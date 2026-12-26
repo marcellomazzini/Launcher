@@ -167,8 +167,10 @@
                             android:id="@+id/carImage"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_weight="0.58"
-                            android:layout_marginStart="-100dp"
+                            android:layout_weight="0.5"
+                            android:layout_gravity="bottom"
+                            android:paddingBottom="4dp"
+                            android:layout_marginStart="-80dp"
                             android:contentDescription="Carro"
                             android:scaleType="fitCenter" />
 
