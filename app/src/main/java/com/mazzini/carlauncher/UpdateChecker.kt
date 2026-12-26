@@ -117,7 +117,7 @@ object UpdateChecker {
         Thread {
             try {
                 val i = check(ctx)
-                if (i.available) toastMain(ctx, "Atualização ${i.latest} disponível: toque em Atualizar em Sistema")
+                if (i.available) toastMain(ctx, "Atualização ${i.latest} disponível: toque em Atualizar em Ajustes")
             } catch (e: Exception) {
                 // sem internet ao ligar: ignora
             }

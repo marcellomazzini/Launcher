@@ -361,7 +361,6 @@ class MainActivity : Activity() {
         if (!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
             // GPS desligado na central: a velocidade fica em "--" ate ligar a localizacao
             speedView.setSpeed(null)
-            Toast.makeText(this, "Ligue a localização (GPS) da central para ver a velocidade", Toast.LENGTH_LONG).show()
             return
         }
         try {
