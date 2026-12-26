@@ -281,7 +281,7 @@ class MainActivity : Activity() {
         handler.post(tick)
         handler.post(weatherTimer)
         // Teste do volante: a consulta de midia a cada 2s (getActiveSessions) pode competir com o CarPlay pelos botoes. False desliga.
-        if (MEDIA_POLL_ENABLED) handler.post(mediaTimer)
+        if (MEDIA_POLL_ENABLED) handler.post(mediaTimer) else watchMedia()
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) startGps()
     }
 
@@ -296,7 +296,48 @@ class MainActivity : Activity() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(weatherTimer)
         handler.removeCallbacks(mediaTimer)
+        detachMedia()
         stopGps()
+    }
+
+    // ---------- Midia sem consulta periodica: o sistema avisa quando a sessao ou o estado muda ----------
+    private val sessionCallback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) { refreshMedia() }
+        override fun onMetadataChanged(metadata: MediaMetadata?) { refreshMedia() }
+    }
+    private val attachedSessions = mutableListOf<MediaController>()
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
+        attachSessions(list ?: emptyList())
+        refreshMedia()
+    }
+
+    private fun watchMedia() {
+        try {
+            val msm = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+            val comp = ComponentName(this, NotifListener::class.java)
+            msm.addOnActiveSessionsChangedListener(sessionsListener, comp, handler)
+            attachSessions(msm.getActiveSessions(comp))
+        } catch (e: SecurityException) {
+            mediaAccess = false
+        }
+        refreshMedia()
+    }
+
+    private fun attachSessions(list: List<MediaController>) {
+        attachedSessions.forEach { try { it.unregisterCallback(sessionCallback) } catch (e: Exception) { } }
+        attachedSessions.clear()
+        list.forEach {
+            try { it.registerCallback(sessionCallback, handler); attachedSessions.add(it) } catch (e: Exception) { }
+        }
+    }
+
+    private fun detachMedia() {
+        try {
+            (getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager)
+                .removeOnActiveSessionsChangedListener(sessionsListener)
+        } catch (e: Exception) { }
+        attachedSessions.forEach { try { it.unregisterCallback(sessionCallback) } catch (e: Exception) { } }
+        attachedSessions.clear()
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
