@@ -499,6 +499,7 @@ function moveApp(a, dir){
 
 function renderApps(){
   const box = $('allapps');
+  if(!box) return; // secao Todos os Aplicativos removida do painel
   box.innerHTML = '';
   allApps.sort((a,b) => a.group - b.group || a.order - b.order);
   allApps.forEach(a => {
