@@ -163,6 +163,10 @@ class AllAppsActivity : Activity() {
 
     private fun launch(e: AppPrefs.Entry) {
         val a = e.info.activityInfo
+        // Mesma regra de AppConfig.launch: abrir o CarPlay corta o rádio
+        if (a.packageName.lowercase().contains("carlink") || a.name.lowercase().contains("carlink")) {
+            sendBroadcast(Intent(RADIO_OFF_ACTION).setPackage(packageName))
+        }
         startActivity(
             Intent(Intent.ACTION_MAIN)
                 .setComponent(ComponentName(a.packageName, a.name))
