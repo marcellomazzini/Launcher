@@ -70,6 +70,35 @@ class AllAppsActivity : Activity() {
             }
         }
 
+        // Atalho fixo para a tela de trocar o launcher padrao (abre a lista de apps padrao do sistema)
+        val switchTile = TextView(this).apply {
+            text = "Trocar Launcher"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setBackgroundColor(0x33FFFFFF)
+            layoutParams = GridLayout.LayoutParams().apply { width = tileW; height = tileH }
+            setOnClickListener {
+                startActivity(Intent("android.settings.HOME_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        val switchPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, dp(12), pad, dp(8))
+            layoutParams = LinearLayout.LayoutParams(pageW, LinearLayout.LayoutParams.MATCH_PARENT)
+        }
+        switchPage.addView(TextView(this).apply {
+            text = "Sistema"
+            setTextColor(0xFF9E9E9E.toInt())
+            textSize = 13f
+            setPadding(dp(4), 0, 0, dp(6))
+        })
+        val switchGrid = GridLayout(this).apply { columnCount = 5 }
+        switchGrid.addView(switchTile)
+        switchPage.addView(switchGrid)
+        strip.addView(switchPage, 0)
+
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             isFillViewport = true
