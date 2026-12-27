@@ -49,20 +49,24 @@ object Weather {
     }
 }
 
-/** Localizacao aproximada pelo IP da internet (sem GPS e sem digitar cidade). Null se nao houver internet. */
+/** Localizacao aproximada pelo IP da internet (sem GPS e sem digitar cidade). Tenta dois servicos. */
 object IpLocation {
-    fun lookup(): Pair<Double, Double>? {
-        return try {
-            val conn = URL("https://ipwho.is/").openConnection() as HttpURLConnection
-            conn.connectTimeout = 8000
-            conn.readTimeout = 8000
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            conn.disconnect()
-            val j = JSONObject(body)
-            if (!j.optBoolean("success", false)) return null
-            Pair(j.getDouble("latitude"), j.getDouble("longitude"))
-        } catch (e: Exception) {
-            null
+    fun lookup(): Pair<Double, Double>? =
+        tryUrl("https://ipwho.is/") { j ->
+            if (j.optBoolean("success", false)) Pair(j.getDouble("latitude"), j.getDouble("longitude")) else null
+        } ?: tryUrl("https://ipapi.co/json/") { j ->
+            if (j.has("latitude")) Pair(j.getDouble("latitude"), j.getDouble("longitude")) else null
         }
+
+    private fun tryUrl(url: String, parse: (JSONObject) -> Pair<Double, Double>?): Pair<Double, Double>? = try {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        conn.disconnect()
+        parse(JSONObject(body))
+    } catch (e: Exception) {
+        android.util.Log.w("Weather", "IP $url: ${e.message}")
+        null
     }
 }

@@ -163,6 +163,12 @@
       <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
     </div>
   </div>
+  <label for="wallX">Posição horizontal: <span id="wallXVal">0</span>%</label>
+  <input type="range" id="wallX" min="-50" max="50" value="0">
+  <label for="wallY">Posição vertical: <span id="wallYVal">0</span>%</label>
+  <input type="range" id="wallY" min="-50" max="50" value="0">
+  <label for="wallZ">Zoom: <span id="wallZVal">100</span>%</label>
+  <input type="range" id="wallZ" min="100" max="200" value="100">
   <label for="wallBright">Brilho do fundo: <span id="wallBrightVal">25</span>%</label>
   <input type="range" id="wallBright" min="0" max="200" value="25">
   <p class="small">Abaixo de 100% escurece e acima clareia. 100% é a imagem original.</p>
@@ -205,6 +211,13 @@
   <div id="side"></div>
 </section>
 
+<section aria-labelledby="h-upd">
+  <h2 id="h-upd">Atualizações</h2>
+  <p class="hint" id="updInfo">Confira se há versão nova do launcher. Precisa de internet no carro.</p>
+  <button class="btn" id="updCheck" type="button">Verificar atualização</button>
+  <button class="btn ghost" id="updInstall" type="button" style="display:none">Instalar atualização</button>
+  <p class="small">A instalação pede confirmação na tela da central.</p>
+</section>
 </main>
 </div>
 
@@ -276,7 +289,20 @@ function refreshImgs(){
   lp.src = '/img/logo?t=' + t;
   cp.src = '/img/car?theme=' + $('carTheme').value + '&t=' + t;
   wp.src = '/img/wallpaper?theme=' + $('wallTheme').value + '&t=' + t;
+  const wz = String((cfg && cfg[wallKey()]) || '0,0,100').split(',').map(Number);
+  wp.style.objectFit = 'cover';
+  wp.style.transform = 'translate(' + wz[0] + '%, ' + wz[1] + '%) scale(' + (wz[2] / 100) + ')';
   mp.src = '/img/map?theme=' + $('mapTheme').value + '&t=' + t;
+}
+
+// Foto original do papel de parede: so reduz se for maior que 2048 px, sem cortar
+async function toMaxJpeg(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
 }
 
 // Reduz a imagem para a resolucao da tela, cortando as bordas para preencher (JPEG leve)
@@ -458,7 +484,7 @@ $('wallFile').addEventListener('change', async e => {
   if(!f) return;
   try{
     msg('Ajustando para a tela…');
-    const blob = await toScreenJpeg(f);
+    const blob = await toMaxJpeg(f);
     await api('/api/upload?kind=wallpaper&theme=' + $('wallTheme').value, {method:'POST', body: blob});
     msg('Papel de parede atualizado');
     refreshImgs();
@@ -468,8 +494,41 @@ $('wallFile').addEventListener('change', async e => {
 $('wallReset').addEventListener('click', () => reset('wallpaper', null));
 ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).addEventListener('change', refreshImgs));
 $('wallBright').addEventListener('input', e => { cfg.wallBright = +e.target.value; $('wallBrightVal').textContent = e.target.value; save(); });
+function wallKey(){ return $('wallTheme').value === 'neon' ? 'wallNeon' : 'wallPadrao'; }
+function setWallSliders(){
+  const v = String((cfg && cfg[wallKey()]) || '0,0,100').split(',').map(Number);
+  $('wallX').value = v[0]; $('wallY').value = v[1]; $('wallZ').value = v[2];
+  $('wallXVal').textContent = v[0]; $('wallYVal').textContent = v[1]; $('wallZVal').textContent = v[2];
+}
+function onWallPos(){
+  const x = +$('wallX').value, y = +$('wallY').value, z = +$('wallZ').value;
+  $('wallXVal').textContent = x; $('wallYVal').textContent = y; $('wallZVal').textContent = z;
+  cfg[wallKey()] = x + ',' + y + ',' + z;
+  save(); refreshImgs();
+}
+['wallX','wallY','wallZ'].forEach(id => $(id).addEventListener('input', onWallPos));
+$('wallTheme').addEventListener('change', setWallSliders);
 function setBright(){ const v = (cfg && cfg.wallBright != null) ? cfg.wallBright : 25; $('wallBright').value = v; $('wallBrightVal').textContent = v; }
 $('mapFile').addEventListener('change', e => upload('map', null, e.target.files[0]));
+async function checkUpd(){
+  const info = $('updInfo'), inst = $('updInstall');
+  info.textContent = 'Verificando…'; inst.style.display = 'none';
+  try{
+    const u = await api('/api/update');
+    info.textContent = u.available
+      ? ('Nova versão ' + u.latest + ' disponível (instalada: ' + u.current + ').')
+      : ('Você está na versão mais recente (' + u.current + ').');
+    if (u.available) inst.style.display = '';
+  }catch(e){ info.textContent = e.message; }
+}
+async function installUpd(){
+  try{
+    await api('/api/update/install', {method:'POST'});
+    msg('Instalação iniciada: confirme na tela da central');
+  }catch(e){ msg(e.message, true); }
+}
+$('updCheck').addEventListener('click', checkUpd);
+$('updInstall').addEventListener('click', installUpd);
 $('mapReset').addEventListener('click', () => reset('map', null));
 $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
@@ -599,6 +658,7 @@ function renderApps(){
     setBright();
     $('theme').value = cfg.theme || 'padrao';
     ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).value = cfg.theme || 'padrao');
+    setWallSliders();
     refreshImgs();
     renderItems();
     $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));

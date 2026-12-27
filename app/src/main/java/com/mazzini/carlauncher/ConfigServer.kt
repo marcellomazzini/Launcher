@@ -251,7 +251,8 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             return sendJsonError(out, 400, "Imagem inválida (use JPG ou PNG)")
         }
         var sample = 1
-        while (opts.outWidth / sample > 1024 || opts.outHeight / sample > 1024) sample *= 2
+        val maxSide = if (kind == "wallpaper") 2048 else 1024
+        while (opts.outWidth / sample > maxSide || opts.outHeight / sample > maxSide) sample *= 2
         val bmp = BitmapFactory.decodeByteArray(
             body, 0, body.size, BitmapFactory.Options().apply { inSampleSize = sample }
         ) ?: return sendJsonError(out, 400, "Imagem inválida (use JPG ou PNG)")
@@ -259,15 +260,12 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val isWallpaper = kind == "wallpaper"
         val result = when {
             kind == "icon" || kind == "map" -> bmp
-            isWallpaper -> {
-                val dm = ctx.resources.displayMetrics
-                coverCrop(bmp, dm.widthPixels, dm.heightPixels)
-            }
+            isWallpaper -> bmp   // guarda a foto original; o recorte e a posicao sao feitos ao exibir
             else -> keyBackground(bmp)
         }
         target.parentFile?.mkdirs()
         FileOutputStream(target).use {
-            if (isWallpaper) result.compress(Bitmap.CompressFormat.JPEG, 85, it)
+            if (isWallpaper) result.compress(Bitmap.CompressFormat.JPEG, 90, it)
             else if (kind == "map") result.compress(Bitmap.CompressFormat.JPEG, 88, it)
             else result.compress(Bitmap.CompressFormat.PNG, 100, it)
         }

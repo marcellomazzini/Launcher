@@ -15,6 +15,8 @@ data class LauncherConfig(
     var theme: String = "padrao",   // padrao | neon (layout e cores da tela inicial)
     var lat: Double? = null,
     var lon: Double? = null,
+    var wallPadrao: String = "0,0,100",   // papel de parede do tema Padrao: x,y (%), zoom (%)
+    var wallNeon: String = "0,0,100",     // papel de parede do tema Azul neon
     var top: MutableList<Item> = mutableListOf(),
     var side: MutableList<Item> = mutableListOf(),
     var bottom: MutableList<Item> = mutableListOf()
@@ -163,6 +165,8 @@ object LauncherStore {
         return LauncherConfig(
             driver = o.optString("driver", d.driver),
             brand = o.optString("brand", d.brand),
+            wallPadrao = o.optString("wallPadrao", d.wallPadrao),
+            wallNeon = o.optString("wallNeon", d.wallNeon),
             theme = o.optString("theme", d.theme),
             wallBright = o.optInt("wallBright", d.wallBright).coerceIn(0, 200),
             city = o.optString("city", ""),
@@ -207,6 +211,8 @@ object LauncherStore {
     fun toJson(c: LauncherConfig): JSONObject = JSONObject()
         .put("driver", c.driver)
         .put("brand", c.brand)
+        .put("wallPadrao", c.wallPadrao)
+        .put("wallNeon", c.wallNeon)
         .put("theme", c.theme)
         .put("wallBright", c.wallBright)
         .put("city", c.city)

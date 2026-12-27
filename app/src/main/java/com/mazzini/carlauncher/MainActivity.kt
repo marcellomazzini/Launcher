@@ -423,7 +423,7 @@ class MainActivity : Activity() {
         val custom = File(filesDir, ThemeFiles.name(ConfigServer.WALLPAPER_FILE, cfg.theme)).takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
         rootLayout.background = if (custom != null) {
-            BitmapDrawable(resources, custom)
+            BitmapDrawable(resources, composeWallpaper(custom, wallPos(cfg.theme)))
         } else {
             getDrawable(if (cfg.theme == "neon") R.drawable.wallpaper_neon else R.drawable.wallpaper_default)
         }
@@ -439,6 +439,37 @@ class MainActivity : Activity() {
                 else -> bg.clearColorFilter()
             }
         }
+    }
+
+    /** Posicao do papel de parede do tema: "x,y,zoom" (x e y em % da tela, zoom em %). */
+    private fun wallPos(theme: String): FloatArray {
+        val raw = (if (theme == "neon") cfg.wallNeon else cfg.wallPadrao).split(",").mapNotNull { it.trim().toFloatOrNull() }
+        return floatArrayOf(raw.getOrElse(0) { 0f }, raw.getOrElse(1) { 0f }, raw.getOrElse(2) { 100f })
+    }
+
+    /** Recorta a foto original para a tela, com zoom e posicao; nunca deixa borda preta. */
+    private fun composeWallpaper(src: Bitmap, pos: FloatArray): Bitmap {
+        val dm = resources.displayMetrics
+        val w = dm.widthPixels.toFloat()
+        val h = dm.heightPixels.toFloat()
+        val scale = maxOf(w / src.width, h / src.height) * (pos[2].coerceIn(100f, 300f) / 100f)
+        val sw = src.width * scale
+        val sh = src.height * scale
+        val maxX = 0f
+        val minX = w - sw
+        val maxY = 0f
+        val minY = h - sh
+        val baseX = (w - sw) / 2f + pos[0].coerceIn(-50f, 50f) / 100f * w
+        val baseY = (h - sh) / 2f + pos[1].coerceIn(-50f, 50f) / 100f * h
+        val dx = baseX.coerceIn(minX, maxX)
+        val dy = baseY.coerceIn(minY, maxY)
+        val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(
+            src,
+            Matrix().apply { setScale(scale, scale); postTranslate(dx, dy) },
+            Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        )
+        return out
     }
 
     private fun applyCar() {
@@ -817,19 +848,39 @@ class MainActivity : Activity() {
             val la = lat
             val lo = lon
             if (la == null || lo == null) {
-                handler.post { weatherBox.visibility = View.GONE }
+                android.util.Log.w("Weather", "Sem localizacao (GPS, IP ou cidade)")
+                handler.post { weatherBox.visibility = View.GONE; scheduleWeatherRetry() }
                 return@Thread
             }
+            // Guarda a ultima posicao boa: se GPS e IP falharem depois, o clima usa esta
+            if (la != cfg.lat || lo != cfg.lon) {
+                val c = LauncherStore.load(this)
+                c.lat = la
+                c.lon = lo
+                LauncherStore.save(this, c)
+                cfg = c
+            }
             val w = Weather.fetch(la, lo)
+            if (w == null) android.util.Log.w("Weather", "Falha ao buscar o clima em $la,$lo")
             handler.post { showWeather(w) }
         }.start()
+    }
+
+    private val weatherRetry = Runnable { loadWeather() }
+
+    /** Sem clima (sem internet ou sem posicao): tenta de novo em 1 minuto, sem esperar os 15 min. */
+    private fun scheduleWeatherRetry() {
+        handler.removeCallbacks(weatherRetry)
+        handler.postDelayed(weatherRetry, 60_000L)
     }
 
     private fun showWeather(w: WeatherInfo?) {
         if (w == null) {
             weatherBox.visibility = View.GONE
+            scheduleWeatherRetry()
             return
         }
+        handler.removeCallbacks(weatherRetry)
         weatherTemp.text = "${w.temp}°C"
         weatherLabel.text = w.label
         weatherIcon.setImageResource(weatherIconRes(w.label))
