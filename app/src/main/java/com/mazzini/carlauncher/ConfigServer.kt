@@ -214,7 +214,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             method == "POST" && path == "/api/reset" -> reset(params, out)
             method == "GET" && path == "/api/update" -> checkUpdate(out)
             method == "POST" && path == "/api/update/install" -> startUpdate(out)
-            method == "GET" && path.startsWith("/img/") -> image(path.removePrefix("/img/"), out)
+            method == "GET" && path.startsWith("/img/") -> image(path.removePrefix("/img/"), params, out)
             else -> send(out, 404, "text/plain; charset=utf-8", "Não encontrado".toByteArray(UTF8))
         }
     }
@@ -368,9 +368,9 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
 
     private fun targetFile(params: Map<String, String>): File? = when (params["kind"]) {
         "logo" -> File(ctx.filesDir, "logo.png")
-        "car" -> File(ctx.filesDir, "car.png")
-        "wallpaper" -> File(ctx.filesDir, WALLPAPER_FILE)
-        "map" -> File(ctx.filesDir, "map.jpg")
+        "car" -> File(ctx.filesDir, ThemeFiles.name("car.png", params["theme"]))
+        "wallpaper" -> File(ctx.filesDir, ThemeFiles.name(WALLPAPER_FILE, params["theme"]))
+        "map" -> File(ctx.filesDir, ThemeFiles.name("map.jpg", params["theme"]))
         "icon" -> params["id"]?.takeIf { ID_RE.matches(it) }?.let { File(ctx.filesDir, "icons/$it.png") }
         else -> null
     }
@@ -387,19 +387,21 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         return out
     }
 
-    private fun image(rest: String, out: OutputStream) {
+    private fun image(rest: String, params: Map<String, String>, out: OutputStream) {
+        val theme = params["theme"]
         when {
             rest == "logo" -> sendFileOr404(out, File(ctx.filesDir, "logo.png"))
             rest == "car" -> {
-                val f = File(ctx.filesDir, "car.png")
+                val f = File(ctx.filesDir, ThemeFiles.name("car.png", theme))
                 if (f.exists()) sendFileOr404(out, f) else sendResource(out, "renegade")
             }
             rest == "wallpaper" -> {
-                val f = File(ctx.filesDir, WALLPAPER_FILE)
-                if (f.exists()) sendFileOr404(out, f, "image/jpeg") else sendResource(out, "wallpaper_default")
+                val f = File(ctx.filesDir, ThemeFiles.name(WALLPAPER_FILE, theme))
+                if (f.exists()) sendFileOr404(out, f, "image/jpeg")
+                else sendResource(out, if (theme == "neon") "wallpaper_neon" else "wallpaper_default")
             }
             rest == "map" -> {
-                val f = File(ctx.filesDir, "map.jpg")
+                val f = File(ctx.filesDir, ThemeFiles.name("map.jpg", theme))
                 if (f.exists()) sendFileOr404(out, f, "image/jpeg") else sendResource(out, "map_card")
             }
             rest.startsWith("icon/") -> {
@@ -603,4 +605,9 @@ object Geo {
             null
         }
     }
+}
+
+/** Imagens por tema: o tema Padrão usa os nomes de sempre; o Azul neon usa o prefixo neon_. */
+object ThemeFiles {
+    fun name(base: String, theme: String?): String = if (theme == "neon") "neon_$base" else base
 }

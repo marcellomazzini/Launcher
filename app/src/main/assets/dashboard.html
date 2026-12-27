@@ -134,6 +134,13 @@
   <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
 </section>
 
+<section aria-labelledby="h-imgtheme">
+  <h2 id="h-imgtheme">Imagens do tema</h2>
+  <label for="imgTheme">Trocar as imagens deste tema</label>
+  <select id="imgTheme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
+  <p class="small">Foto do carro, papel de parede e card do mapa são guardados separados para cada tema. O logotipo é o mesmo nos dois.</p>
+</section>
+
 <section aria-labelledby="h-car">
   <h2 id="h-car">Foto do carro</h2>
   <div class="pic">
@@ -264,10 +271,11 @@ function refreshImgs(){
   wp.onload = () => { wp.style.display = ''; };
   mp.onerror = () => { mp.style.display = 'none'; };
   mp.onload = () => { mp.style.display = ''; };
+  const th = $('imgTheme').value;
   lp.src = '/img/logo?t=' + t;
-  cp.src = '/img/car?t=' + t;
-  wp.src = '/img/wallpaper?t=' + t;
-  mp.src = '/img/map?t=' + t;
+  cp.src = '/img/car?theme=' + th + '&t=' + t;
+  wp.src = '/img/wallpaper?theme=' + th + '&t=' + t;
+  mp.src = '/img/map?theme=' + th + '&t=' + t;
 }
 
 // Reduz a imagem para a resolucao da tela, cortando as bordas para preencher (JPEG leve)
@@ -336,7 +344,7 @@ function save(){
 
 async function upload(kind, id, file){
   if(!file) return;
-  const q = '/api/upload?kind=' + kind + (id ? '&id=' + encodeURIComponent(id) : '');
+  const q = '/api/upload?kind=' + kind + '&theme=' + $('imgTheme').value + (id ? '&id=' + encodeURIComponent(id) : '');
   try{
     await api(q, {method:'POST', body: file});
     cfg = await api('/api/config');
@@ -346,7 +354,7 @@ async function upload(kind, id, file){
 }
 
 async function reset(kind, id){
-  const q = '/api/reset?kind=' + kind + (id ? '&id=' + encodeURIComponent(id) : '');
+  const q = '/api/reset?kind=' + kind + '&theme=' + $('imgTheme').value + (id ? '&id=' + encodeURIComponent(id) : '');
   try{
     await api(q, {method:'POST'});
     cfg = await api('/api/config');
@@ -449,13 +457,14 @@ $('wallFile').addEventListener('change', async e => {
   try{
     msg('Ajustando para a tela…');
     const blob = await toScreenJpeg(f);
-    await api('/api/upload?kind=wallpaper', {method:'POST', body: blob});
+    await api('/api/upload?kind=wallpaper&theme=' + $('imgTheme').value, {method:'POST', body: blob});
     msg('Papel de parede atualizado');
     refreshImgs();
   }catch(err){ msg(err.message, true); }
   e.target.value = '';
 });
 $('wallReset').addEventListener('click', () => reset('wallpaper', null));
+$('imgTheme').addEventListener('change', refreshImgs);
 $('wallBright').addEventListener('input', e => { cfg.wallBright = +e.target.value; $('wallBrightVal').textContent = e.target.value; save(); });
 function setBright(){ const v = (cfg && cfg.wallBright != null) ? cfg.wallBright : 25; $('wallBright').value = v; $('wallBrightVal').textContent = v; }
 $('mapFile').addEventListener('change', e => upload('map', null, e.target.files[0]));
@@ -589,6 +598,7 @@ function renderApps(){
     setBright();
     $('city').value = cfg.city || '';
     $('theme').value = cfg.theme || 'padrao';
+    $('imgTheme').value = cfg.theme || 'padrao';
     refreshImgs();
     renderItems();
     $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));

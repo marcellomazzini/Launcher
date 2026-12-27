@@ -420,7 +420,7 @@ class MainActivity : Activity() {
 
     /** Papel de parede: foto enviada pelo painel (wallpaper.jpg) ou o padrao do app. */
     private fun applyWallpaper() {
-        val custom = File(filesDir, ConfigServer.WALLPAPER_FILE).takeIf { it.exists() }
+        val custom = File(filesDir, ThemeFiles.name(ConfigServer.WALLPAPER_FILE, cfg.theme)).takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
         rootLayout.background = if (custom != null) {
             BitmapDrawable(resources, custom)
@@ -442,7 +442,7 @@ class MainActivity : Activity() {
     }
 
     private fun applyCar() {
-        val custom = File(filesDir, "car.png").takeIf { it.exists() }
+        val custom = File(filesDir, ThemeFiles.name("car.png", cfg.theme)).takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
         // Recorta as bordas transparentes: o carro passa a ocupar a altura toda, alinhado com o velocimetro
         val src = custom ?: BitmapFactory.decodeResource(resources, R.drawable.renegade)
@@ -469,7 +469,7 @@ class MainActivity : Activity() {
     }
 
     private fun applyMap() {
-        val f = File(filesDir, "map.jpg")
+        val f = File(filesDir, ThemeFiles.name("map.jpg", cfg.theme))
         val custom = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
         if (custom != null) mapCard.setImageBitmap(custom) else mapCard.setImageResource(R.drawable.map_card)
     }
