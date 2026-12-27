@@ -70,6 +70,9 @@
   .libgrid button[aria-pressed=true]{border-color:var(--accent)}
   .libgrid img{width:100%;height:64px;object-fit:contain;padding:8px;display:block}
   .small{font-size:14px;color:var(--muted);margin:6px 0 0}
+  #wallLib{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  #wallLib button{width:100%;height:auto;aspect-ratio:16/9;padding:0;overflow:hidden}
+  #wallLib img{width:100%;height:100%;object-fit:cover;padding:0}
   .sub{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
   .sub h3{font-size:16px;font-weight:600;margin:0 0 2px}
   .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1c1c;color:var(--text);
@@ -163,6 +166,8 @@
       <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
     </div>
   </div>
+  <div class="libgrid" id="wallLib" role="group" aria-label="Biblioteca de papel de parede"></div>
+  <p class="small">Toque numa imagem da biblioteca para usar no tema escolhido.</p>
   <label for="wallX">Posição horizontal: <span id="wallXVal">0</span>%</label>
   <input type="range" id="wallX" min="-50" max="50" value="0">
   <label for="wallY">Posição vertical: <span id="wallYVal">0</span>%</label>
@@ -494,6 +499,25 @@ $('wallFile').addEventListener('change', async e => {
 $('wallReset').addEventListener('click', () => reset('wallpaper', null));
 ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).addEventListener('change', refreshImgs));
 $('wallBright').addEventListener('input', e => { cfg.wallBright = +e.target.value; $('wallBrightVal').textContent = e.target.value; save(); });
+function renderWallLib(){
+  const box = $('wallLib'); box.innerHTML = '';
+  [1,2,3,4].forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Papel de parede ' + n);
+    b.innerHTML = '<img src="/img/wall_lib/' + n + '" alt="">';
+    b.addEventListener('click', () => useLib(n));
+    box.appendChild(b);
+  });
+}
+async function useLib(n){
+  try{
+    const blob = await (await fetch('/img/wall_lib/' + n)).blob();
+    await api('/api/upload?kind=wallpaper&theme=' + $('wallTheme').value, {method:'POST', body: blob});
+    msg('Papel de parede aplicado neste tema');
+    refreshImgs();
+  }catch(e){ msg(e.message, true); }
+}
 function wallKey(){ return $('wallTheme').value === 'neon' ? 'wallNeon' : 'wallPadrao'; }
 function setWallSliders(){
   const v = String((cfg && cfg[wallKey()]) || '0,0,100').split(',').map(Number);
@@ -659,6 +683,7 @@ function renderApps(){
     $('theme').value = cfg.theme || 'padrao';
     ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).value = cfg.theme || 'padrao');
     setWallSliders();
+    renderWallLib();
     refreshImgs();
     renderItems();
     $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));

@@ -428,7 +428,7 @@ class MainActivity : Activity() {
         rootLayout.background = if (custom != null) {
             BitmapDrawable(resources, composeWallpaper(custom, wallPos(cfg.theme)))
         } else {
-            getDrawable(if (cfg.theme == "neon") R.drawable.wallpaper_neon else R.drawable.wallpaper_default)
+            getDrawable(if (cfg.theme == "neon") R.drawable.wall_lib2 else R.drawable.wall_lib4)
         }
         // Brilho ajustado no painel: 100 = original; abaixo escurece (preto), acima clareia (branco)
         val b = cfg.wallBright

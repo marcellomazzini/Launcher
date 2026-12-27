@@ -396,7 +396,11 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             rest == "wallpaper" -> {
                 val f = File(ctx.filesDir, ThemeFiles.name(WALLPAPER_FILE, theme))
                 if (f.exists()) sendFileOr404(out, f, "image/jpeg")
-                else sendResource(out, if (theme == "neon") "wallpaper_neon" else "wallpaper_default")
+                else sendResource(out, if (theme == "neon") "wall_lib2" else "wall_lib4")
+            }
+            rest.startsWith("wall_lib/") -> {
+                val n = rest.removePrefix("wall_lib/")
+                if (n in setOf("1", "2", "3", "4")) sendResource(out, "wall_lib$n") else send404(out)
             }
             rest == "map" -> {
                 val f = File(ctx.filesDir, ThemeFiles.name("map.jpg", theme))
