@@ -70,6 +70,8 @@
   .libgrid button[aria-pressed=true]{border-color:var(--accent)}
   .libgrid img{width:100%;height:64px;object-fit:contain;padding:8px;display:block}
   .small{font-size:14px;color:var(--muted);margin:6px 0 0}
+  .sub{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .sub h3{font-size:16px;font-weight:600;margin:0 0 2px}
   .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1c1c;color:var(--text);
        border:1px solid #3a3a3a;padding:12px 18px;border-radius:24px;font-size:16px;display:none;max-width:90vw;text-align:center}
   .msg.show{display:block}
@@ -102,47 +104,31 @@
 <nav id="jump" aria-label="Seções do painel"></nav>
 </aside>
 <main>
-
-<section aria-labelledby="h-motorista">
-  <h2 id="h-motorista">Motorista, marca e clima</h2>
+<section aria-labelledby="g-motorista">
+  <h2 id="g-motorista">Motorista</h2>
   <label for="driver">Nome do motorista</label>
   <input type="text" id="driver" autocomplete="off">
-  <label for="brand">Nome da marca (aparece se não houver logotipo)</label>
-  <input type="text" id="brand" autocomplete="off">
   <label for="city">Cidade (para o clima)</label>
   <input type="text" id="city" placeholder="Ex.: São Paulo, SP" autocomplete="off">
   <p class="small">Sem internet, o clima fica oculto na tela inicial.</p>
 </section>
 
-<section aria-labelledby="h-theme">
-  <h2 id="h-theme">Tema</h2>
+<section aria-labelledby="g-tema">
+  <h2 id="g-tema">Tema</h2>
+<div class="sub" aria-labelledby="h-theme">
+  <h3 id="h-theme">Layout e cores</h3>
   <label for="theme">Layout e cores da tela inicial</label>
   <select id="theme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
   <p class="small">Vale ao voltar para a tela inicial da central.</p>
-</section>
-
-<section aria-labelledby="h-logo">
-  <h2 id="h-logo">Logotipo da marca</h2>
-  <div class="pic">
-    <img id="logoPrev" alt="Prévia do logotipo atual">
-    <div class="grow">
-      <label class="filebtn" for="logoFile">Escolher imagem</label>
-      <input type="file" accept="image/*" id="logoFile">
-      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
-    </div>
-  </div>
-  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
-</section>
-
-<section aria-labelledby="h-imgtheme">
-  <h2 id="h-imgtheme">Imagens do tema</h2>
+</div>
+<div class="sub" aria-labelledby="h-imgtheme">
+  <h3 id="h-imgtheme">Imagens do tema</h3>
   <label for="imgTheme">Trocar as imagens deste tema</label>
   <select id="imgTheme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
   <p class="small">Foto do carro, papel de parede e card do mapa são guardados separados para cada tema. O logotipo é o mesmo nos dois.</p>
-</section>
-
-<section aria-labelledby="h-car">
-  <h2 id="h-car">Foto do carro</h2>
+</div>
+<div class="sub" aria-labelledby="h-car">
+  <h3 id="h-car">Foto do carro</h3>
   <div class="pic">
     <img id="carPrev" alt="Prévia da foto do carro atual">
     <div class="grow">
@@ -152,10 +138,9 @@
     </div>
   </div>
   <p class="small">Fundo branco ou de cor única separa melhor. Carro preto em fundo preto não recorta bem.</p>
-</section>
-
-<section aria-labelledby="h-wall">
-  <h2 id="h-wall">Papel de parede</h2>
+</div>
+<div class="sub" aria-labelledby="h-wall">
+  <h3 id="h-wall">Papel de parede</h3>
   <div class="pic">
     <img id="wallPrev" alt="Prévia do papel de parede atual">
     <div class="grow">
@@ -168,10 +153,9 @@
   <input type="range" id="wallBright" min="0" max="200" value="25">
   <p class="small">Abaixo de 100% escurece e acima clareia. 100% é a imagem original.</p>
   <p class="small">A imagem é recortada e reduzida para a tela (1024×600) antes do envio, para ficar leve. Sem foto enviada, usa o fundo roxo padrão.</p>
-</section>
-
-<section aria-labelledby="h-map">
-  <h2 id="h-map">Card do mapa</h2>
+</div>
+<div class="sub" aria-labelledby="h-map">
+  <h3 id="h-map">Card do mapa</h3>
   <div class="pic">
     <img id="mapPrev" alt="Prévia da imagem do card do mapa">
     <div class="grow">
@@ -181,18 +165,34 @@
     </div>
   </div>
   <p class="small">Imagem do card do mapa na tela inicial. Ela é recortada para preencher o espaço.</p>
+</div>
+</section>
+
+<section aria-labelledby="g-identidade">
+  <h2 id="g-identidade">Identidade</h2>
+<div class="sub" aria-labelledby="g-brand">
+  <h3 id="g-brand">Nome da marca</h3>
+  <label for="brand">Aparece se não houver logotipo</label>
+  <input type="text" id="brand" autocomplete="off">
+</div>
+<div class="sub" aria-labelledby="h-logo">
+  <h3 id="h-logo">Logotipo da marca</h3>
+  <div class="pic">
+    <img id="logoPrev" alt="Prévia do logotipo atual">
+    <div class="grow">
+      <label class="filebtn" for="logoFile">Escolher imagem</label>
+      <input type="file" accept="image/*" id="logoFile">
+      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
+    </div>
+  </div>
+  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
+</div>
 </section>
 
 <section aria-labelledby="h-top">
   <h2 id="h-top">Topo</h2>
   <p class="hint">Você pode trocar o nome, o ícone e a ordem. O destino de Wi-Fi e Bluetooth não muda.</p>
   <div id="top"></div>
-</section>
-
-<section aria-labelledby="h-side">
-  <h2 id="h-side">Aplicativos</h2>
-  <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
-  <div id="side"></div>
 </section>
 
 <section aria-labelledby="h-bottom">
@@ -202,6 +202,11 @@
 <div id="bottom"></div>
 </section>
 
+<section aria-labelledby="h-side">
+  <h2 id="h-side">Aplicativos</h2>
+  <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
+  <div id="side"></div>
+</section>
 
 </main>
 </div>
