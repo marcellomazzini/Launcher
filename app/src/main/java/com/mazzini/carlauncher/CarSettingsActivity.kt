@@ -39,7 +39,6 @@ import java.io.FileOutputStream
 class CarSettingsActivity : Activity() {
     private lateinit var cfg: LauncherConfig
     private lateinit var driverEdit: EditText
-    private lateinit var cityEdit: EditText
     private lateinit var brandEdit: EditText
     private lateinit var editor: LinearLayout
     private lateinit var imagesBox: LinearLayout
@@ -140,11 +139,7 @@ class CarSettingsActivity : Activity() {
         brandEdit = edit(cfg.brand)
         watch(brandEdit)
         c1.addView(brandEdit)
-        c1.addView(label("Cidade (para o clima)"))
-        cityEdit = edit(cfg.city)
-        watch(cityEdit)
-        c1.addView(cityEdit)
-        c1.addView(hint("Sem internet, o clima fica oculto na tela inicial."))
+        c1.addView(hint("O clima usa a localização do carro (GPS, ou da internet se o GPS estiver desligado)."))
         dados.addView(c1)
         addSection("dados", "Dados", dados)
 
@@ -592,12 +587,6 @@ class CarSettingsActivity : Activity() {
         captureEdits()
         cfg.driver = driverEdit.text.toString().trim()
         cfg.brand = brandEdit.text.toString().trim()
-        val newCity = cityEdit.text.toString().trim()
-        if (newCity != cfg.city) {
-            cfg.city = newCity
-            cfg.lat = null
-            cfg.lon = null
-        }
         LauncherStore.save(this, cfg)
         return true
     }
@@ -613,27 +602,8 @@ class CarSettingsActivity : Activity() {
     private fun save() {
         handler.removeCallbacks(autoSaveRunnable)
         writeConfig()
-        val cityNow = cfg.city
-
-        if (cityNow.isNotEmpty() && (cfg.lat == null || cfg.lon == null)) {
-            Thread {
-                val geo = Geo.lookup(cityNow)
-                val c = LauncherStore.load(this)
-                if (geo != null) {
-                    c.lat = geo.first
-                    c.lon = geo.second
-                    LauncherStore.save(this, c)
-                }
-                runOnUiThread {
-                    if (geo == null) toast("Cidade salva. Sem internet ou nome não encontrado: o clima tenta de novo depois.")
-                    else toast("Salvo")
-                    finish()
-                }
-            }.start()
-        } else {
-            toast("Salvo")
-            finish()
-        }
+        toast("Salvo")
+        finish()
     }
 
     // ---------- Helpers de tela ----------

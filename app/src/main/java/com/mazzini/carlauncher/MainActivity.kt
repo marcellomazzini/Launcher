@@ -500,7 +500,8 @@ class MainActivity : Activity() {
         val volHidden = cfg.bottom.any { it.type.startsWith("volume") && !it.visible }
         cfg.bottom.filter { it.visible }.sortedBy { it.order }.forEach { item ->
             if (volHidden) {
-                val lp = LinearLayout.LayoutParams(0, dp(92), 1f)
+                // Mesmo tamanho dos icones normais: so divide o espaco
+                val lp = LinearLayout.LayoutParams(0, if (item.highlight) dp(92) else dp(40), 1f)
                 lp.marginStart = dp(6)
                 lp.marginEnd = dp(6)
                 bottomBar.addView(makeIcon(item, if (item.highlight) dp(12) else 0), lp)
