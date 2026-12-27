@@ -108,13 +108,28 @@
   <h2 id="g-motorista">Motorista</h2>
   <label for="driver">Nome do motorista</label>
   <input type="text" id="driver" autocomplete="off">
-  <label for="city">Cidade (para o clima)</label>
-  <input type="text" id="city" placeholder="Ex.: São Paulo, SP" autocomplete="off">
-  <p class="small">Sem internet, o clima fica oculto na tela inicial.</p>
+  <p class="small">O clima usa a localização do carro (GPS, ou da internet se o GPS estiver desligado).</p>
 </section>
 
 <section aria-labelledby="g-tema">
   <h2 id="g-tema">Tema</h2>
+<div class="sub" aria-labelledby="g-brand">
+  <h3 id="g-brand">Nome da marca</h3>
+  <label for="brand">Aparece se não houver logotipo</label>
+  <input type="text" id="brand" autocomplete="off">
+</div>
+<div class="sub" aria-labelledby="h-logo">
+  <h3 id="h-logo">Logotipo da marca</h3>
+  <div class="pic">
+    <img id="logoPrev" alt="Prévia do logotipo atual">
+    <div class="grow">
+      <label class="filebtn" for="logoFile">Escolher imagem</label>
+      <input type="file" accept="image/*" id="logoFile">
+      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
+    </div>
+  </div>
+  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
+</div>
 <div class="sub" aria-labelledby="h-theme">
   <h3 id="h-theme">Layout e cores</h3>
   <label for="theme">Layout e cores da tela inicial</label>
@@ -168,26 +183,7 @@
 </div>
 </section>
 
-<section aria-labelledby="g-identidade">
-  <h2 id="g-identidade">Identidade</h2>
-<div class="sub" aria-labelledby="g-brand">
-  <h3 id="g-brand">Nome da marca</h3>
-  <label for="brand">Aparece se não houver logotipo</label>
-  <input type="text" id="brand" autocomplete="off">
-</div>
-<div class="sub" aria-labelledby="h-logo">
-  <h3 id="h-logo">Logotipo da marca</h3>
-  <div class="pic">
-    <img id="logoPrev" alt="Prévia do logotipo atual">
-    <div class="grow">
-      <label class="filebtn" for="logoFile">Escolher imagem</label>
-      <input type="file" accept="image/*" id="logoFile">
-      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
-    </div>
-  </div>
-  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
-</div>
-</section>
+
 
 <section aria-labelledby="h-top">
   <h2 id="h-top">Topo</h2>
@@ -337,7 +333,6 @@ function save(){
   timer = setTimeout(async ()=>{
     cfg.driver = $('driver').value;
     cfg.brand = $('brand').value;
-    cfg.city = $('city').value;
     try{
       await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
       msg('Salvo');
@@ -476,7 +471,6 @@ $('mapFile').addEventListener('change', e => upload('map', null, e.target.files[
 $('mapReset').addEventListener('click', () => reset('map', null));
 $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
-$('city').addEventListener('input', save);
 $('theme').addEventListener('change', e => { cfg.theme = e.target.value; save(); });
 
 // ---------- Todos os Aplicativos ----------
@@ -601,7 +595,6 @@ function renderApps(){
     $('driver').value = cfg.driver || '';
     $('brand').value = cfg.brand || '';
     setBright();
-    $('city').value = cfg.city || '';
     $('theme').value = cfg.theme || 'padrao';
     $('imgTheme').value = cfg.theme || 'padrao';
     refreshImgs();
