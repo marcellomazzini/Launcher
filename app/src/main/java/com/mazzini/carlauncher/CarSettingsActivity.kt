@@ -72,9 +72,11 @@ class CarSettingsActivity : Activity() {
             typeface = AppFont.regular()
         })
         nav.addView(ImageView(this).apply {
-            setImageBitmap(qrBitmap(url, dp(120)))
+            setImageBitmap(qrBitmap(url, dp(200)))
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             contentDescription = "Código QR com o endereço $url"
-            layoutParams = LinearLayout.LayoutParams(dp(120), dp(120)).apply { topMargin = dp(14) }
+            layoutParams = LinearLayout.LayoutParams(dp(220), dp(220)).apply { topMargin = dp(14) }
         })
         nav.addView(TextView(this).apply {
             text = "Ajustar pelo celular\n$url"
@@ -230,19 +232,56 @@ class CarSettingsActivity : Activity() {
         navRow("sistema", "Sistema")
         showPage("dados")
 
+        // Versao atual e atualizacao, sempre visiveis no menu (verifica ao abrir)
+        val updBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(22), 0, 0)
+        }
+        val verTxt = TextView(this).apply {
+            text = "Versão atual: ${UpdateChecker.installedCode(this@CarSettingsActivity)}"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = AppFont.regular()
+        }
+        val updStatus = TextView(this).apply {
+            text = "Verificando atualização…"
+            setTextColor(MUTED)
+            textSize = 12f
+            typeface = AppFont.light()
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        val installBtn = button("Instalar atualização") { UpdateChecker.checkAndInstall(this@CarSettingsActivity) }.apply {
+            visibility = View.GONE
+        }
+        val checkBtn = button("Buscar atualização") { runUpdateCheck(updStatus, installBtn) }
+        updBox.addView(verTxt)
+        updBox.addView(updStatus)
+        updBox.addView(checkBtn)
+        updBox.addView(installBtn)
+        nav.addView(updBox)
+        runUpdateCheck(updStatus, installBtn)
+
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
             setPadding(dp(20), dp(10), dp(20), dp(14))
             addView(button("Salvar") { save() })
-            // Dica pequena e cinza no rodape: comando de conexao ADB
-            addView(TextView(this@CarSettingsActivity).apply {
-                text = "Exemplo Conexão ADB: adb connect 172.20.10.5:5555"
-                setTextColor(0xFF777777.toInt())
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setPadding(0, dp(8), 0, 0)
-            })
+            addView(FrameLayout(this@CarSettingsActivity).apply {
+                // ADB pequeno e centralizado no rodape
+                addView(TextView(this@CarSettingsActivity).apply {
+                    text = "ADB: adb connect $ip:5555"
+                    setTextColor(0xFF777777.toInt())
+                    textSize = 11f
+                    gravity = Gravity.CENTER
+                    layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+                })
+                // Logo da Marketingzzini no canto direito
+                addView(ImageView(this@CarSettingsActivity).apply {
+                    setImageResource(R.drawable.marketingzzini_logo)
+                    scaleType = ImageView.ScaleType.FIT_END
+                    layoutParams = FrameLayout.LayoutParams(dp(110), dp(30), Gravity.END or Gravity.CENTER_VERTICAL)
+                })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         }
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -256,6 +295,26 @@ class CarSettingsActivity : Activity() {
             addView(nav, LinearLayout.LayoutParams(dp(280), ViewGroup.LayoutParams.MATCH_PARENT))
             addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         })
+    }
+
+    /** Consulta a ultima versao na internet e mostra o resultado (sem instalar). */
+    private fun runUpdateCheck(status: TextView, installBtn: Button) {
+        status.text = "Verificando atualização…"
+        Thread {
+            try {
+                val i = UpdateChecker.check(this)
+                runOnUiThread {
+                    status.text = if (i.available) "Nova versão ${i.latest} disponível (instalada: ${i.current})"
+                    else "Versão mais recente instalada (${i.current})"
+                    installBtn.visibility = if (i.available) View.VISIBLE else View.GONE
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "Sem internet para verificar a atualização"
+                    installBtn.visibility = View.GONE
+                }
+            }
+        }.start()
     }
 
     // ---------- Lista de itens ----------

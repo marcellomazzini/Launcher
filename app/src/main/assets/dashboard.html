@@ -216,13 +216,6 @@
   <div id="side"></div>
 </section>
 
-<section aria-labelledby="h-upd">
-  <h2 id="h-upd">Atualizações</h2>
-  <p class="hint" id="updInfo">Confira se há versão nova do launcher. Precisa de internet no carro.</p>
-  <button class="btn" id="updCheck" type="button">Verificar atualização</button>
-  <button class="btn ghost" id="updInstall" type="button" style="display:none">Instalar atualização</button>
-  <p class="small">A instalação pede confirmação na tela da central.</p>
-</section>
 </main>
 </div>
 
@@ -551,8 +544,6 @@ async function installUpd(){
     msg('Instalação iniciada: confirme na tela da central');
   }catch(e){ msg(e.message, true); }
 }
-$('updCheck').addEventListener('click', checkUpd);
-$('updInstall').addEventListener('click', installUpd);
 $('mapReset').addEventListener('click', () => reset('map', null));
 $('driver').addEventListener('input', save);
 $('brand').addEventListener('input', save);
@@ -684,7 +675,6 @@ function renderApps(){
     ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).value = cfg.theme || 'padrao');
     setWallSliders();
     renderWallLib();
-    checkUpd();   // mostra a versao instalada e se ha atualizacao ao abrir o painel
     refreshImgs();
     renderItems();
     $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));
