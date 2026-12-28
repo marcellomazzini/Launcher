@@ -27,7 +27,7 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     private val lineGrey = Color.parseColor("#d0d0d0")
 
     // A barra acompanha a velocidade: vai de 0 ate MAX_KMH e anima suavemente a cada leitura do GPS
-    private val maxKmh = 180f
+    private val maxKmh = 220f
     private var shown = 0f              // valor exibido na barra (anima em direcao a velocidade)
     private var anim: ValueAnimator? = null
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
