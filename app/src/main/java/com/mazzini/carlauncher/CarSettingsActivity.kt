@@ -71,6 +71,13 @@ class CarSettingsActivity : Activity() {
             textSize = 28f
             typeface = AppFont.regular()
         })
+        nav.addView(TextView(this).apply {
+            text = "Para ajustar pelo celular, escaneie o QR code com a câmera do celular ou digite o endereço no navegador, estando na mesma rede Wi-Fi da central."
+            setTextColor(MUTED)
+            textSize = 12f
+            typeface = AppFont.light()
+            setPadding(0, dp(10), 0, 0)
+        })
         nav.addView(ImageView(this).apply {
             setImageBitmap(qrBitmap(url, dp(200)))
             setBackgroundColor(Color.WHITE)
