@@ -684,6 +684,7 @@ function renderApps(){
     ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).value = cfg.theme || 'padrao');
     setWallSliders();
     renderWallLib();
+    checkUpd();   // mostra a versao instalada e se ha atualizacao ao abrir o painel
     refreshImgs();
     renderItems();
     $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));
