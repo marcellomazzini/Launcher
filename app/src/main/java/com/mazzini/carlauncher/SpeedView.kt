@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
+import android.animation.ValueAnimator
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.sin
@@ -24,6 +25,17 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
 
     private val cyan = Color.parseColor("#00FFFF")
     private val lineGrey = Color.parseColor("#d0d0d0")
+
+    // A barra acompanha a velocidade: vai de 0 ate MAX_KMH e anima suavemente a cada leitura do GPS
+    private val maxKmh = 180f
+    private var shown = 0f              // valor exibido na barra (anima em direcao a velocidade)
+    private var anim: ValueAnimator? = null
+    private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4 * d
+        strokeCap = Paint.Cap.ROUND
+        color = cyan
+    }
 
     // Contorno fino claro, como o arco do modelo
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -53,7 +65,16 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     /** null = sem sinal de GPS: mostra "--" e nenhum progresso. */
     fun setSpeed(kmh: Int?) {
         speed = kmh
-        invalidate()
+        val target = (kmh ?: 0).toFloat().coerceIn(0f, maxKmh)
+        anim?.cancel()
+        anim = ValueAnimator.ofFloat(shown, target).apply {
+            duration = 600L
+            addUpdateListener {
+                shown = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
         contentDescription = if (kmh == null) "Velocidade: sem sinal de GPS" else "Velocidade: $kmh quilômetros por hora"
     }
 
@@ -74,11 +95,16 @@ class SpeedView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
         // Arco fino de contorno
         c.drawArc(box, startDeg, sweepDeg, false, track)
 
-        // 11 marcas por dentro do arco
+        // Barra de progresso: cresce junto com a velocidade
+        val frac = (shown / maxKmh).coerceIn(0f, 1f)
+        if (frac > 0f) c.drawArc(box, startDeg, sweepDeg * frac, false, progress)
+
+        // 11 marcas por dentro do arco; as que a velocidade ja alcancou acendem
         for (i in 0..10) {
             val rad = Math.toRadians((startDeg + sweepDeg * i / 10f).toDouble())
             val r1 = r - 8 * d
             val r2 = r - 18 * d
+            tick.color = if (i / 10f <= frac + 0.001f) cyan else lineGrey
             c.drawLine(
                 cx + (r1 * cos(rad)).toFloat(), cy + (r1 * sin(rad)).toFloat(),
                 cx + (r2 * cos(rad)).toFloat(), cy + (r2 * sin(rad)).toFloat(), tick
