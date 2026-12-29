@@ -423,12 +423,13 @@ class MainActivity : Activity() {
 
     /** Papel de parede: foto enviada pelo painel (wallpaper.jpg) ou o padrao do app. */
     private fun applyWallpaper() {
-        val custom = File(filesDir, ThemeFiles.name(ConfigServer.WALLPAPER_FILE, cfg.theme)).takeIf { it.exists() }
+        // Sempre compoe (foto enviada ou padrao do tema) para a posicao e o zoom valerem tambem no padrao
+        val custom = File(filesDir, ConfigServer.WALLPAPER_FILE).takeIf { it.exists() }
             ?.let { BitmapFactory.decodeFile(it.path) }
-        rootLayout.background = if (custom != null) {
-            BitmapDrawable(resources, composeWallpaper(custom, wallPos(cfg.theme)))
-        } else {
-            getDrawable(if (cfg.theme == "neon") R.drawable.wall_lib2 else R.drawable.wall_lib4)
+        val base = custom ?: BitmapFactory.decodeResource(
+            resources, if (cfg.theme == "neon") R.drawable.wall_lib2 else R.drawable.wall_lib4)
+        if (base != null) {
+            rootLayout.background = BitmapDrawable(resources, composeWallpaper(base, wallPos()))
         }
         // Brilho ajustado no painel: 100 = original; abaixo escurece (preto), acima clareia (branco)
         val b = cfg.wallBright
@@ -444,9 +445,9 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Posicao do papel de parede do tema: "x,y,zoom" (x e y em % da tela, zoom em %). */
-    private fun wallPos(theme: String): FloatArray {
-        val raw = (if (theme == "neon") cfg.wallNeon else cfg.wallPadrao).split(",").mapNotNull { it.trim().toFloatOrNull() }
+    /** Posicao do papel de parede: "x,y,zoom" (x e y em % da tela, zoom em %). Vale para qualquer tema. */
+    private fun wallPos(): FloatArray {
+        val raw = cfg.wall.split(",").mapNotNull { it.trim().toFloatOrNull() }
         return floatArrayOf(raw.getOrElse(0) { 0f }, raw.getOrElse(1) { 0f }, raw.getOrElse(2) { 100f })
     }
 
@@ -505,7 +506,9 @@ class MainActivity : Activity() {
     private fun applyMap() {
         val f = File(filesDir, ThemeFiles.name("map.jpg", cfg.theme))
         val custom = if (f.exists()) BitmapFactory.decodeFile(f.path) else null
-        if (custom != null) mapCard.setImageBitmap(custom) else mapCard.setImageResource(R.drawable.map_card)
+        // Padrao: card vertical com cantos transparentes; azul neon mantem o card anterior
+        if (custom != null) mapCard.setImageBitmap(custom)
+        else mapCard.setImageResource(if (cfg.theme == "neon") R.drawable.map_card else R.drawable.map_card_padrao)
     }
 
     private fun buildBars() {

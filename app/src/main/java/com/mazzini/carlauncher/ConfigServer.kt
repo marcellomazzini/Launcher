@@ -367,7 +367,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
     private fun targetFile(params: Map<String, String>): File? = when (params["kind"]) {
         "logo" -> File(ctx.filesDir, "logo.png")
         "car" -> File(ctx.filesDir, ThemeFiles.name("car.png", params["theme"]))
-        "wallpaper" -> File(ctx.filesDir, ThemeFiles.name(WALLPAPER_FILE, params["theme"]))
+        "wallpaper" -> File(ctx.filesDir, WALLPAPER_FILE)   // um so papel de parede, para qualquer tema
         "map" -> File(ctx.filesDir, ThemeFiles.name("map.jpg", params["theme"]))
         "icon" -> params["id"]?.takeIf { ID_RE.matches(it) }?.let { File(ctx.filesDir, "icons/$it.png") }
         else -> null
@@ -394,7 +394,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
                 if (f.exists()) sendFileOr404(out, f) else sendResource(out, "renegade")
             }
             rest == "wallpaper" -> {
-                val f = File(ctx.filesDir, ThemeFiles.name(WALLPAPER_FILE, theme))
+                val f = File(ctx.filesDir, WALLPAPER_FILE)
                 if (f.exists()) sendFileOr404(out, f, "image/jpeg")
                 else sendResource(out, if (theme == "neon") "wall_lib2" else "wall_lib4")
             }
@@ -404,7 +404,8 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             }
             rest == "map" -> {
                 val f = File(ctx.filesDir, ThemeFiles.name("map.jpg", theme))
-                if (f.exists()) sendFileOr404(out, f, "image/jpeg") else sendResource(out, "map_card")
+                if (f.exists()) sendFileOr404(out, f, "image/jpeg")
+                else sendResource(out, if (theme == "neon") "map_card" else "map_card_padrao")
             }
             rest.startsWith("icon/") -> {
                 val id = rest.removePrefix("icon/")
