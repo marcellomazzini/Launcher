@@ -212,6 +212,7 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
             method == "POST" && path == "/api/config" -> saveConfig(body, out)
             method == "POST" && path == "/api/upload" -> upload(params, body, out)
             method == "POST" && path == "/api/reset" -> reset(params, out)
+            method == "GET" && path == "/api/version" -> version(out)
             method == "GET" && path == "/api/update" -> checkUpdate(out)
             method == "POST" && path == "/api/update/install" -> startUpdate(out)
             method == "GET" && path.startsWith("/img/") -> image(path.removePrefix("/img/"), params, out)
@@ -334,6 +335,12 @@ class ConfigServer(private val ctx: Context, private val port: Int = 8080) {
         val cfg = LauncherStore.load(ctx)
         cfg.all().find { it.id == id }?.icon = value
         LauncherStore.save(ctx, cfg)
+    }
+
+    /** Versao instalada, sem consultar a internet (o painel mostra logo ao abrir). */
+    private fun version(out: OutputStream) {
+        val o = org.json.JSONObject().put("current", UpdateChecker.installedCode(ctx))
+        send(out, 200, JSON, o.toString().toByteArray(UTF8))
     }
 
     private fun checkUpdate(out: OutputStream) {
