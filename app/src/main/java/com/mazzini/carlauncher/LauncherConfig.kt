@@ -15,7 +15,7 @@ data class LauncherConfig(
     var theme: String = "padrao",   // padrao | neon (layout e cores da tela inicial)
     var lat: Double? = null,
     var lon: Double? = null,
-    var wall: String = "0,0,100",   // papel de parede (serve para qualquer tema): x (%), y (%), zoom (%)
+    var wallFocus: String = "50,50,100",   // papel de parede (qualquer tema): foco x (%), foco y (%), zoom (%); como object-position do Airbnb
     var top: MutableList<Item> = mutableListOf(),
     var side: MutableList<Item> = mutableListOf(),
     var bottom: MutableList<Item> = mutableListOf()
@@ -164,8 +164,7 @@ object LauncherStore {
         return LauncherConfig(
             driver = o.optString("driver", d.driver),
             brand = o.optString("brand", d.brand),
-            // "wallPadrao" é o formato antigo (um papel por tema); assume o valor do tema padrão
-            wall = o.optString("wall", o.optString("wallPadrao", d.wall)),
+            wallFocus = o.optString("wallFocus", d.wallFocus),
             theme = o.optString("theme", d.theme),
             wallBright = o.optInt("wallBright", d.wallBright).coerceIn(0, 200),
             city = o.optString("city", ""),
@@ -210,7 +209,7 @@ object LauncherStore {
     fun toJson(c: LauncherConfig): JSONObject = JSONObject()
         .put("driver", c.driver)
         .put("brand", c.brand)
-        .put("wall", c.wall)
+        .put("wallFocus", c.wallFocus)
         .put("theme", c.theme)
         .put("wallBright", c.wallBright)
         .put("city", c.city)

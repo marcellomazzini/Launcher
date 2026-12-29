@@ -190,12 +190,12 @@
       <img id="wallPrev" alt="Prévia do papel de parede">
     </div>
     <div class="libgrid" id="wallLib" role="group" aria-label="Biblioteca de papel de parede"></div>
-    <p class="small">Toque numa imagem da biblioteca para usar.</p>
+    <p class="small">Toque numa imagem da biblioteca para usar. Toque na prévia para escolher a parte da foto que fica visível.</p>
 
-    <div class="sliderlbl"><span>Posição horizontal</span><b id="wallXVal">0%</b></div>
-    <input type="range" id="wallX" min="-50" max="50" value="0" aria-label="Posição horizontal">
-    <div class="sliderlbl"><span>Posição vertical</span><b id="wallYVal">0%</b></div>
-    <input type="range" id="wallY" min="-50" max="50" value="0" aria-label="Posição vertical">
+    <div class="sliderlbl"><span>Foco horizontal</span><b id="wallXVal">50%</b></div>
+    <input type="range" id="wallX" min="0" max="100" value="50" aria-label="Foco horizontal">
+    <div class="sliderlbl"><span>Foco vertical</span><b id="wallYVal">50%</b></div>
+    <input type="range" id="wallY" min="0" max="100" value="50" aria-label="Foco vertical">
     <div class="sliderlbl"><span>Zoom</span><b id="wallZVal">100%</b></div>
     <input type="range" id="wallZ" min="100" max="200" value="100" aria-label="Zoom">
     <div class="sliderlbl"><span>Brilho do fundo</span><b id="wallBrightVal">100%</b></div>
@@ -369,10 +369,10 @@ function refreshImgs(){
 
 // Mesma conta do aparelho (composeWallpaper): cobre a tela, aplica zoom e posicao, sem borda preta
 function wallVals(){
-  const v = String((cfg && cfg.wall) || '0,0,100').split(',').map(Number);
+  const v = String((cfg && cfg.wallFocus) || '50,50,100').split(',').map(Number);
   return {
-    x: Number.isFinite(v[0]) ? v[0] : 0,
-    y: Number.isFinite(v[1]) ? v[1] : 0,
+    x: Number.isFinite(v[0]) ? Math.min(100, Math.max(0, v[0])) : 50,
+    y: Number.isFinite(v[1]) ? Math.min(100, Math.max(0, v[1])) : 50,
     z: Number.isFinite(v[2]) ? v[2] : 100
   };
 }
@@ -385,12 +385,11 @@ function layoutWall(){
   const p = wallVals();
   const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * (p.z / 100);
   const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-  const bx = (W - dw) / 2 + p.x / 100 * W;
-  const by = (H - dh) / 2 + p.y / 100 * H;
+  // foco 0..100: 0 = borda esquerda/topo, 50 = centro, 100 = borda direita/base (igual ao object-position)
   img.style.width = dw + 'px';
   img.style.height = dh + 'px';
-  img.style.left = Math.min(0, Math.max(W - dw, bx)) + 'px';
-  img.style.top = Math.min(0, Math.max(H - dh, by)) + 'px';
+  img.style.left = ((W - dw) * p.x / 100) + 'px';
+  img.style.top = ((H - dh) * p.y / 100) + 'px';
 }
 window.addEventListener('resize', layoutWall);
 
@@ -477,11 +476,24 @@ function onWallPos(){
   $('wallXVal').textContent = x + '%';
   $('wallYVal').textContent = y + '%';
   $('wallZVal').textContent = z + '%';
-  cfg.wall = x + ',' + y + ',' + z;
+  cfg.wallFocus = x + ',' + y + ',' + z;
   layoutWall();
   save();
 }
 ['wallX','wallY','wallZ'].forEach(id => $(id).addEventListener('input', onWallPos));
+// toque (ou arraste) na previa escolhe o ponto da foto que deve aparecer
+function focusFromPointer(e){
+  const r = $('wallBox').getBoundingClientRect();
+  const fx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 100);
+  const fy = Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * 100);
+  $('wallX').value = fx; $('wallY').value = fy;
+  onWallPos();
+}
+let wallDrag = false;
+$('wallBox').addEventListener('pointerdown', e => { wallDrag = true; $('wallBox').setPointerCapture(e.pointerId); focusFromPointer(e); });
+$('wallBox').addEventListener('pointermove', e => { if (wallDrag) focusFromPointer(e); });
+$('wallBox').addEventListener('pointerup', () => { wallDrag = false; });
+$('wallBox').addEventListener('pointercancel', () => { wallDrag = false; });
 $('wallBright').addEventListener('input', e => {
   cfg.wallBright = +e.target.value;
   $('wallBrightVal').textContent = e.target.value + '%';

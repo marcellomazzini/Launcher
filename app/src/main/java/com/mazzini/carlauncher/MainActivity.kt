@@ -445,10 +445,10 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Posicao do papel de parede: "x,y,zoom" (x e y em % da tela, zoom em %). Vale para qualquer tema. */
+    /** Foco do papel de parede: "x,y,zoom". x e y sao o ponto que fica visivel (0 a 100%), como object-position no painel. */
     private fun wallPos(): FloatArray {
-        val raw = cfg.wall.split(",").mapNotNull { it.trim().toFloatOrNull() }
-        return floatArrayOf(raw.getOrElse(0) { 0f }, raw.getOrElse(1) { 0f }, raw.getOrElse(2) { 100f })
+        val raw = cfg.wallFocus.split(",").mapNotNull { it.trim().toFloatOrNull() }
+        return floatArrayOf(raw.getOrElse(0) { 50f }, raw.getOrElse(1) { 50f }, raw.getOrElse(2) { 100f })
     }
 
     /** Recorta a foto original para a tela, com zoom e posicao; nunca deixa borda preta. */
@@ -459,14 +459,9 @@ class MainActivity : Activity() {
         val scale = maxOf(w / src.width, h / src.height) * (pos[2].coerceIn(100f, 300f) / 100f)
         val sw = src.width * scale
         val sh = src.height * scale
-        val maxX = 0f
-        val minX = w - sw
-        val maxY = 0f
-        val minY = h - sh
-        val baseX = (w - sw) / 2f + pos[0].coerceIn(-50f, 50f) / 100f * w
-        val baseY = (h - sh) / 2f + pos[1].coerceIn(-50f, 50f) / 100f * h
-        val dx = baseX.coerceIn(minX, maxX)
-        val dy = baseY.coerceIn(minY, maxY)
+        // Mesma conta do painel: o foco aponta a parte da foto que fica visivel
+        val dx = (w - sw) * (pos[0].coerceIn(0f, 100f) / 100f)
+        val dy = (h - sh) * (pos[1].coerceIn(0f, 100f) / 100f)
         val out = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(
             src,
