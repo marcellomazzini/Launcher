@@ -429,7 +429,7 @@ class MainActivity : Activity() {
         val base = custom ?: BitmapFactory.decodeResource(
             resources, if (cfg.theme == "neon") R.drawable.wall_lib2 else R.drawable.wall_lib4)
         if (base != null) {
-            rootLayout.background = BitmapDrawable(resources, composeWallpaper(base, wallPos()))
+            rootLayout.background = BitmapDrawable(resources, composeWallpaper(base, wallPos(), cfg.wallFit))
         }
         // Brilho ajustado no painel: 100 = original; abaixo escurece (preto), acima clareia (branco)
         val b = cfg.wallBright
@@ -452,11 +452,17 @@ class MainActivity : Activity() {
     }
 
     /** Recorta a foto original para a tela, com zoom e posicao; nunca deixa borda preta. */
-    private fun composeWallpaper(src: Bitmap, pos: FloatArray): Bitmap {
+    private fun composeWallpaper(src: Bitmap, pos: FloatArray, fit: String): Bitmap {
         val dm = resources.displayMetrics
         val w = dm.widthPixels.toFloat()
         val h = dm.heightPixels.toFloat()
-        val scale = maxOf(w / src.width, h / src.height) * (pos[2].coerceIn(100f, 300f) / 100f)
+        // Mesmo ajuste do painel (object-fit): preencher, ajustar ou centralizar no tamanho original
+        val base = when (fit) {
+            "contain" -> minOf(w / src.width, h / src.height)
+            "none" -> 1f
+            else -> maxOf(w / src.width, h / src.height)
+        }
+        val scale = base * (pos[2].coerceIn(100f, 300f) / 100f)
         val sw = src.width * scale
         val sh = src.height * scale
         // Mesma conta do painel: o foco aponta a parte da foto que fica visivel
