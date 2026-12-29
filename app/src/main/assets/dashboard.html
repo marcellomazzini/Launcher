@@ -7,254 +7,282 @@
 <title>Painel LauncherCar</title>
 <style>
   :root{
-    --bg:#000;
-    --card:#111;
-    --line:#262626;
-    --text:#f5f5f5;
-    --muted:#b3b3b3;
-    --accent:#4fc3f7;
-    --accent-ink:#00131c;
-    --focus:#ffd54f;
-    --radius:14px;
+    --bg:#07090d;
+    --card:#11151c;
+    --card2:#0b0f15;
+    --line:#222a36;
+    --text:#f2f5f9;
+    --muted:#9aa6b5;
+    --accent:#22d3ee;
+    --accent-ink:#00151b;
+    --danger:#ff8a80;
+    --radius:16px;
   }
   *{box-sizing:border-box}
   html,body{background:var(--bg);color:var(--text)}
-  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4;margin:0;padding:24px 24px 96px;max-width:1180px;margin-inline:auto}
-  .layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
-  .side{position:sticky;top:24px;background:#0a0a0a;border:1px solid var(--line);border-radius:18px;padding:18px}
-  .side header{margin-bottom:12px}
-  #jump{display:flex;flex-direction:column;gap:6px}
-  #jump a{display:block;padding:12px 14px;border-radius:12px;color:var(--muted);text-decoration:none;font-size:16px;font-weight:500}
-  #jump a:hover{background:#1a1a1a;color:var(--text)}
-  #jump a.on{background:#1e2a33;color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
-  main{display:flex;flex-direction:column;gap:18px;min-width:0}
-  main section h2{scroll-margin-top:24px}
-  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-  header{margin-bottom:8px}
-  h1{font-size:26px;font-weight:600;margin:0 0 4px;letter-spacing:.2px}
-  .lead{color:var(--muted);font-size:15px;margin:0}
-  section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:0}
-  h2{font-size:18px;font-weight:600;margin:0 0 4px}
-  .hint{color:var(--muted);font-size:14px;margin:2px 0 12px}
-  label{display:block;font-size:15px;color:var(--muted);margin-top:12px}
-  input[type=text],select{
-    width:100%;min-height:48px;margin-top:6px;padding:10px 12px;
-    background:#000;color:var(--text);border:1px solid #3a3a3a;border-radius:10px;font-size:17px;font-family:inherit
-  }
-  input[type=text]::placeholder{color:#7a7a7a}
-  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
-  .filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;background:transparent;color:var(--text);border:1px solid #4a4a4a;font-weight:600;cursor:pointer;width:fit-content;margin-top:8px}
-  .filebtn:hover{background:#1c1c1c}
-  input[type=file]:focus-visible ~ .filebtn{outline:3px solid #4FC3F7;outline-offset:2px}
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:10px 16px;
-    background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit;
-    margin-top:10px;cursor:pointer
-  }
-  .btn.ghost{background:transparent;color:var(--text);border:1px solid #4a4a4a}
-  .btn.icon{min-width:48px;padding:0 12px}
-  .row{display:flex;gap:14px;align-items:flex-start;background:#0a0a0a;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45;margin:0;padding:0 0 110px;-webkit-text-size-adjust:100%}
+  :focus-visible{outline:3px solid #ffd54f;outline-offset:2px}
+  header.top{position:sticky;top:0;z-index:5;background:rgba(7,9,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 16px}
+  header.top h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.2px}
+  header.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  main{max-width:620px;margin:0 auto;padding:16px}
+  .tab{display:none;flex-direction:column;gap:14px}
+  .tab.on{display:flex}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:17px;font-weight:700;margin:0}
+  .card .desc{color:var(--muted);font-size:14px;margin:4px 0 0}
+  label,.lbl{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+  input[type=text]{width:100%;min-height:50px;padding:10px 14px;background:var(--card2);color:var(--text);border:1px solid #2c3543;border-radius:12px;font-size:17px;font-family:inherit}
+  input[type=text]::placeholder{color:#627085}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px;height:28px}
+  .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .btn,.btnfile{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:12px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid #2c3543;background:var(--card2);color:var(--text);text-align:center}
+  .btn.primary,.btnfile{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .btn:hover,.btnfile:hover{filter:brightness(1.08)}
+  .btn.sm{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px}
+  .seg{display:flex;padding:4px;margin-top:12px;background:var(--card2);border:1px solid #2c3543;border-radius:14px}
+  .seg button{flex:1;min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer}
+  .seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .pic{display:flex;gap:14px;align-items:center;margin-top:12px}
+  .pic .frame{flex:none;width:132px;aspect-ratio:16/10;border-radius:12px;background:#000;border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pic .frame img{max-width:100%;max-height:100%;object-fit:contain}
+  .pic .frame.tall{width:84px;aspect-ratio:9/16}
+  .pic .acts{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .wallbox{position:relative;width:100%;aspect-ratio:1024/600;overflow:hidden;border-radius:12px;background:#000;border:1px solid var(--line);margin-top:12px}
+  .wallbox img{position:absolute;left:0;top:0;max-width:none}
+  .libgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .libgrid button{padding:0;margin:0;min-height:0;aspect-ratio:16/10;background:#000;border:2px solid #222a36;border-radius:10px;overflow:hidden;cursor:pointer}
+  .libgrid button:hover{border-color:var(--accent)}
+  .libgrid img{width:100%;height:100%;object-fit:cover;display:block}
+  .libgrid.icons{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+  .libgrid.icons button{aspect-ratio:1;padding:6px;background:#000}
+  .libgrid.icons img{object-fit:contain}
+  .sliderlbl{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:14px}
+  .sliderlbl b{color:var(--text);font-weight:600}
+  .small{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .ver{font-size:22px;font-weight:700;margin:12px 0 0}
+  .status{font-size:15px;margin:8px 0 0;color:var(--muted)}
+  .status.new{color:#fff;background:#0d3b44;border-radius:12px;padding:12px 14px}
+  details.acc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  details.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:18px;min-height:58px;font-size:17px;font-weight:700}
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary::after{content:"";width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+  details.acc[open]>summary::after{transform:rotate(-135deg)}
+  details.acc>.in{padding:0 18px 18px;display:flex;flex-direction:column;gap:12px}
+  .hint{color:var(--muted);font-size:14px;margin:0}
+  .row{display:flex;gap:12px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
   .thumb{width:56px;height:56px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:12px;padding:6px;flex:none}
   .grow{flex:1;min-width:0}
   .grow input[type=text],.grow select{margin-top:4px}
-  .col{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none}
-  .col .btn{margin-top:0}
-  .chk{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:15px;min-height:48px}
+  select{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;background:var(--card2);color:var(--text);border:1px solid #2c3543;border-radius:12px;font-size:16px;font-family:inherit}
+  .col{display:flex;flex-direction:column;gap:8px;flex:none;align-items:stretch}
+  .switch{display:flex;align-items:center;justify-content:space-between;min-height:50px;font-size:15px;color:var(--text);margin:0;gap:12px;position:relative}
+  .switch input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .sw{position:relative;width:50px;height:30px;flex:none;border-radius:15px;background:#2c3543;transition:background .15s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+  .switch input:checked + .sw{background:var(--accent)}
+  .switch input:checked + .sw::after{left:23px}
+  .switch input:focus-visible + .sw{outline:3px solid #ffd54f;outline-offset:2px}
+  .chk{display:flex;align-items:center;gap:8px;margin:0;font-size:15px}
   .chk input{width:22px;height:22px;accent-color:var(--accent)}
-  .pic{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  .pic img{width:150px;height:96px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:12px}
-  .pic .grow{min-width:180px}
-  #wallPrev{object-fit:cover}
-  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,64px);justify-content:start;gap:8px;margin-top:10px}
-  .libgrid button{padding:0;margin:0;width:64px;height:64px;min-height:0;background:#000;border:2px solid #2a2a2a;border-radius:12px;cursor:pointer}
-  .libgrid button[aria-pressed=true]{border-color:var(--accent)}
-  .libgrid img{width:100%;height:64px;object-fit:contain;padding:8px;display:block}
-  .small{font-size:14px;color:var(--muted);margin:6px 0 0}
-  #wallLib{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
-  #wallLib button{width:100%;height:auto;aspect-ratio:16/9;padding:0;overflow:hidden}
-  #wallLib img{width:100%;height:100%;object-fit:cover;padding:0}
-  .sub{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
-  .sub h3{font-size:16px;font-weight:600;margin:0 0 2px}
-  .msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1c1c1c;color:var(--text);
-       border:1px solid #3a3a3a;padding:12px 18px;border-radius:24px;font-size:16px;display:none;max-width:90vw;text-align:center}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(11,15,21,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  nav.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;font-family:inherit;border-radius:12px;cursor:pointer}
+  nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabs button[aria-selected=true]{color:var(--accent);background:#0f2328}
+  .msg{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#1c2430;color:var(--text);border:1px solid #33405a;padding:10px 18px;border-radius:24px;font-size:15px;display:none;max-width:90vw;text-align:center;z-index:9}
   .msg.show{display:block}
-  .msg.err{border-color:#ff8a80}
-  @media (max-width:760px){
-    body{padding:16px 14px 96px}
-    .layout{grid-template-columns:minmax(0,1fr);gap:16px}
-    .side{position:static;padding:14px;min-width:0;max-width:100%}
-    #jump{max-width:100%}
-    section{padding:16px}
-    h1{font-size:22px}
-    .row{flex-wrap:wrap}
-    .row .col{flex-direction:row;flex-wrap:wrap;width:100%}
-    .pic img{width:100%;max-width:100%;height:auto;aspect-ratio:16/10}
-    .libgrid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
-    input[type=text],select{max-width:100%}
-    #jump{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}
-    #jump a{white-space:nowrap;margin:0}
-  }
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  .msg.err{border-color:var(--danger);color:var(--danger)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="layout">
-<aside class="side">
-<header>
+<header class="top">
   <h1>Painel LauncherCar</h1>
-  <p class="lead">As alterações são salvas sozinhas. Depois, volte à tela inicial da central para ver.</p>
+  <p>As alterações são salvas sozinhas. Volte à tela inicial da central para ver.</p>
 </header>
-<nav id="jump" aria-label="Seções do painel"></nav>
-</aside>
+
 <main>
-<section aria-labelledby="g-motorista">
-  <h2 id="g-motorista">Motorista</h2>
-  <label for="driver">Nome do motorista</label>
-  <input type="text" id="driver" autocomplete="off">
-  <p class="small">O clima usa a localização do carro (GPS, ou da internet se o GPS estiver desligado).</p>
+
+<!-- ============ INFORMACOES ============ -->
+<section class="tab on" data-tab="info" id="tab-info" role="tabpanel">
+  <div class="card">
+    <h2>Motorista</h2>
+    <p class="desc">Nome que aparece na tela inicial.</p>
+    <label for="driver">Nome do motorista</label>
+    <input type="text" id="driver" autocomplete="off">
+    <p class="small">O clima usa a localização do carro: GPS, ou internet se o GPS estiver desligado.</p>
+  </div>
+
+  <div class="card">
+    <h2>Marca</h2>
+    <p class="desc">Aparece na tela inicial quando não há logotipo.</p>
+    <label for="brand">Nome da marca</label>
+    <input type="text" id="brand" autocomplete="off">
+  </div>
+
+  <div class="card">
+    <h2>Versão</h2>
+    <div class="ver" id="verText">Versão: —</div>
+    <p class="status" id="updStatus">Verificando atualização…</p>
+    <div class="btns">
+      <button type="button" class="btn sm" id="updCheck">Verificar agora</button>
+    </div>
+    <p class="small">Para atualizar, abra Ajustes na central e toque em Instalar atualização.</p>
+  </div>
 </section>
 
-<section aria-labelledby="g-tema">
-  <h2 id="g-tema">Tema</h2>
-  </div>
-  <p class="small">A imagem vira PNG com fundo transparente automaticamente.</p>
-</div>
-<div class="sub" aria-labelledby="h-theme">
-  <h3 id="h-theme">Layout e cores</h3>
-  <label for="theme">Layout e cores da tela inicial</label>
-  <select id="theme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
-  <p class="small">Vale ao voltar para a tela inicial da central.</p>
-</div>
-
-<div class="sub" aria-labelledby="g-brand">
-  <h3 id="g-brand">Nome da marca</h3>
-  <label for="brand">Aparece se não houver logotipo</label>
-  <input type="text" id="brand" autocomplete="off">
-</div>
-<div class="sub" aria-labelledby="h-logo">
-  <h3 id="h-logo">Logotipo da marca</h3>
-  <div class="pic">
-    <img id="logoPrev" alt="Prévia do logotipo atual">
-    <div class="grow">
-      <label class="filebtn" for="logoFile">Escolher imagem</label>
-      <input type="file" accept="image/*" id="logoFile">
-      <button class="btn ghost" id="logoReset" type="button">Voltar ao padrão</button>
+<!-- ============ TEMA ============ -->
+<section class="tab" data-tab="tema" id="tab-tema" role="tabpanel">
+  <div class="card">
+    <h2>Layout da tela inicial</h2>
+    <p class="desc">Escolha o visual da tela inicial da central.</p>
+    <div class="seg" data-seg="theme" role="group" aria-label="Tema da tela inicial">
+      <button type="button" data-v="padrao">Padrão</button>
+      <button type="button" data-v="neon">Azul neon</button>
     </div>
-<div class="sub" aria-labelledby="h-car">
-  <h3 id="h-car">Foto do carro</h3>
-  <label for="carTheme">Tema desta imagem</label>
-  <select id="carTheme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
-  <div class="pic">
-    <img id="carPrev" alt="Prévia da foto do carro atual">
-    <div class="grow">
-      <label class="filebtn" for="carFile">Escolher foto</label>
-      <input type="file" accept="image/*" id="carFile">
-      <button class="btn ghost" id="carReset" type="button">Voltar ao padrão</button>
-    </div>
+    <p class="small">Muda na hora ao voltar para a tela inicial.</p>
   </div>
-  <p class="small">Fundo branco ou de cor única separa melhor. Carro preto em fundo preto não recorta bem.</p>
-</div>
-<div class="sub" aria-labelledby="h-wall">
-  <h3 id="h-wall">Papel de parede</h3>
-  <label for="wallTheme">Tema desta imagem</label>
-  <select id="wallTheme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
-  <div class="pic">
-    <img id="wallPrev" alt="Prévia do papel de parede atual">
-    <div class="grow">
-      <label class="filebtn" for="wallFile">Escolher imagem</label>
-      <input type="file" accept="image/*" id="wallFile">
-      <button class="btn ghost" id="wallReset" type="button">Voltar ao padrão</button>
-    </div>
-  </div>
-  <div class="libgrid" id="wallLib" role="group" aria-label="Biblioteca de papel de parede"></div>
-  <p class="small">Toque numa imagem da biblioteca para usar no tema escolhido.</p>
-  <label for="wallX">Posição horizontal: <span id="wallXVal">0</span>%</label>
-  <input type="range" id="wallX" min="-50" max="50" value="0">
-  <label for="wallY">Posição vertical: <span id="wallYVal">0</span>%</label>
-  <input type="range" id="wallY" min="-50" max="50" value="0">
-  <label for="wallZ">Zoom: <span id="wallZVal">100</span>%</label>
-  <input type="range" id="wallZ" min="100" max="200" value="100">
-  <label for="wallBright">Brilho do fundo: <span id="wallBrightVal">25</span>%</label>
-  <input type="range" id="wallBright" min="0" max="200" value="25">
-  <p class="small">Abaixo de 100% escurece e acima clareia. 100% é a imagem original.</p>
-  <p class="small">A imagem é recortada e reduzida para a tela (1024×600) antes do envio, para ficar leve. Sem foto enviada, usa o fundo roxo padrão.</p>
-</div>
-<div class="sub" aria-labelledby="h-map">
-  <h3 id="h-map">Card do mapa</h3>
-  <label for="mapTheme">Tema desta imagem</label>
-  <select id="mapTheme"><option value="padrao">Padrão</option><option value="neon">Azul neon</option></select>
-  <div class="pic">
-    <img id="mapPrev" alt="Prévia da imagem do card do mapa">
-    <div class="grow">
-      <label class="filebtn" for="mapFile">Escolher imagem</label>
-      <input type="file" accept="image/*" id="mapFile">
-      <button class="btn ghost" id="mapReset" type="button">Voltar ao padrão</button>
-    </div>
-  </div>
-  <p class="small">Imagem do card do mapa na tela inicial. Ela é recortada para preencher o espaço.</p>
-</div>
 </section>
 
+<!-- ============ IMAGENS ============ -->
+<section class="tab" data-tab="imagens" id="tab-imagens" role="tabpanel">
 
+  <div class="card">
+    <h2>Logotipo</h2>
+    <p class="desc">PNG com fundo transparente funciona melhor.</p>
+    <div class="pic">
+      <div class="frame"><img id="logoPrev" alt="Logotipo atual"></div>
+      <div class="acts">
+        <label class="btnfile" for="logoFile">Escolher imagem</label>
+        <input class="vh" type="file" accept="image/*" id="logoFile">
+        <button type="button" class="btn" id="logoReset">Voltar ao padrão</button>
+      </div>
+    </div>
+  </div>
 
-<section aria-labelledby="h-top">
-  <h2 id="h-top">Topo</h2>
-  <p class="hint">Você pode trocar o nome, o ícone e a ordem. O destino de Wi-Fi e Bluetooth não muda.</p>
-  <div id="top"></div>
+  <div class="card">
+    <h2>Foto do carro</h2>
+    <p class="desc">Cada tema tem a sua foto.</p>
+    <div class="seg" data-seg="carTheme" role="group" aria-label="Tema da foto do carro">
+      <button type="button" data-v="padrao">Padrão</button>
+      <button type="button" data-v="neon">Azul neon</button>
+    </div>
+    <div class="pic">
+      <div class="frame tall"><img id="carPrev" alt="Foto do carro atual"></div>
+      <div class="acts">
+        <label class="btnfile" for="carFile">Escolher foto</label>
+        <input class="vh" type="file" accept="image/*" id="carFile">
+        <button type="button" class="btn" id="carReset">Voltar ao padrão</button>
+      </div>
+    </div>
+    <p class="small">Fundo branco ou de cor única recorta melhor.</p>
+  </div>
+
+  <div class="card">
+    <h2>Papel de parede</h2>
+    <p class="desc">Um único papel de parede, que vale para qualquer tema.</p>
+    <div class="btns">
+      <label class="btnfile" for="wallFile">Escolher imagem</label>
+      <input class="vh" type="file" accept="image/*" id="wallFile">
+      <button type="button" class="btn" id="wallReset">Voltar ao padrão</button>
+    </div>
+    <div class="wallbox" id="wallBox">
+      <img id="wallPrev" alt="Prévia do papel de parede">
+    </div>
+    <div class="libgrid" id="wallLib" role="group" aria-label="Biblioteca de papel de parede"></div>
+    <p class="small">Toque numa imagem da biblioteca para usar.</p>
+
+    <div class="sliderlbl"><span>Posição horizontal</span><b id="wallXVal">0%</b></div>
+    <input type="range" id="wallX" min="-50" max="50" value="0" aria-label="Posição horizontal">
+    <div class="sliderlbl"><span>Posição vertical</span><b id="wallYVal">0%</b></div>
+    <input type="range" id="wallY" min="-50" max="50" value="0" aria-label="Posição vertical">
+    <div class="sliderlbl"><span>Zoom</span><b id="wallZVal">100%</b></div>
+    <input type="range" id="wallZ" min="100" max="200" value="100" aria-label="Zoom">
+    <div class="sliderlbl"><span>Brilho do fundo</span><b id="wallBrightVal">100%</b></div>
+    <input type="range" id="wallBright" min="0" max="200" value="100" aria-label="Brilho do fundo">
+    <p class="small">Abaixo de 100% escurece e acima clareia. 100% é a imagem original.</p>
+    <p class="small">A foto original fica salva. Ajustar a posição não perde a imagem.</p>
+  </div>
+
+  <div class="card">
+    <h2>Card do mapa</h2>
+    <p class="desc">Imagem do card de mapa na tela inicial.</p>
+    <div class="seg" data-seg="mapTheme" role="group" aria-label="Tema do card do mapa">
+      <button type="button" data-v="padrao">Padrão</button>
+      <button type="button" data-v="neon">Azul neon</button>
+    </div>
+    <div class="pic">
+      <div class="frame tall"><img id="mapPrev" alt="Card do mapa atual"></div>
+      <div class="acts">
+        <label class="btnfile" for="mapFile">Escolher imagem</label>
+        <input class="vh" type="file" accept="image/*" id="mapFile">
+        <button type="button" class="btn" id="mapReset">Voltar ao padrão</button>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section aria-labelledby="h-bottom">
-  <h2 id="h-bottom">Rodapé</h2>
-  <p class="hint">Volume: só nome e ícone. Os outros itens: nome, ordem e ícone.</p>
-<div id="bottom"></div>
-  <label class="chk" style="margin:12px 0 0"><input type="checkbox" id="hidevol"> Ocultar botões de volume e número de volume</label>
-</section>
+<!-- ============ ICONES ============ -->
+<section class="tab" data-tab="icones" id="tab-icones" role="tabpanel">
+  <details class="acc" id="acc-top">
+    <summary>Topo</summary>
+    <div class="in">
+      <p class="hint">Troque o nome, o ícone e a ordem. O destino de Wi-Fi e Bluetooth não muda.</p>
+      <div id="top"></div>
+    </div>
+  </details>
 
-<section aria-labelledby="h-side">
-  <h2 id="h-side">Aplicativos</h2>
-  <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
-  <div id="side"></div>
+  <details class="acc" id="acc-bottom">
+    <summary>Rodapé</summary>
+    <div class="in">
+      <p class="hint">Volume: só nome e ícone. Os outros itens: nome, ordem e ícone.</p>
+      <div id="bottom"></div>
+      <label class="switch">Ocultar botões de volume e número<span><input type="checkbox" id="hidevol"><span class="sw"></span></span></label>
+      <p class="small" style="margin:0">Ao ocultar, os ícones ocupam a barra toda com o mesmo espaço entre eles.</p>
+    </div>
+  </details>
+
+  <details class="acc" id="acc-side">
+    <summary>Aplicativos</summary>
+    <div class="in">
+      <p class="hint">Escolha o app, o nome, o ícone, a ordem e se aparece.</p>
+      <div id="side"></div>
+    </div>
+  </details>
 </section>
 
 </main>
-</div>
+
+<nav class="tabs" role="tablist" aria-label="Seções do painel">
+  <button type="button" role="tab" data-go="info" aria-selected="true">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Informações</button>
+  <button type="button" role="tab" data-go="tema" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-4.1-4-7-9-7z"/></svg>Tema</button>
+  <button type="button" role="tab" data-go="imagens" aria-selected="false">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Imagens</button>
+  <button type="button" role="tab" data-go="icones" aria-selected="false">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Ícones</button>
+</nav>
 
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
-<script>
-// Menu da esquerda: um link para cada secao, com destaque da secao visivel
-(function(){
-  const jump = document.getElementById('jump');
-  const links = [];
-  document.querySelectorAll('main section').forEach(sec => {
-    const h = sec.querySelector('h2');
-    if(!h) return;
-    const a = document.createElement('a');
-    a.href = '#' + h.id;
-    a.textContent = h.textContent;
-    jump.appendChild(a);
-    links.push([sec, a]);
-  });
-  if('IntersectionObserver' in window){
-    const io = new IntersectionObserver(entries => {
-      entries.forEach(e => {
-        if(!e.isIntersecting) return;
-        links.forEach(([sec, a]) => a.classList.toggle('on', sec === e.target));
-      });
-    }, {rootMargin: '-20% 0px -70% 0px'});
-    links.forEach(([sec]) => io.observe(sec));
-  }
-})();
+<!-- valores escondidos usados pelos seletores de tema -->
+<input type="hidden" id="theme" value="padrao">
+<input type="hidden" id="carTheme" value="padrao">
+<input type="hidden" id="mapTheme" value="padrao">
 
+<script>
 let cfg = null;
 let apps = [];
 let lib = [];
-let timer = null;
-let allApps = [];
-let allTimer = null;
+let saveTimer = null;
+let openLib = new Set();
 
+const SCREEN_W = 1024, SCREEN_H = 600;
 const SYS = ['wifi','bluetooth','launcher_settings','vol_minus','volume_level','vol_plus','settings','all_apps'];
 const VOLUME_IDS = ['vol_minus','volume_level','vol_plus'];
+const CAM_NOTE = { cam_front: 'Saída de vídeo: escolha o app da câmera frontal.' };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -262,7 +290,7 @@ const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function msg(t, isErr){
   const m = $('msg'); m.textContent = t; m.classList.add('show');
   m.classList.toggle('err', !!isErr);
-  clearTimeout(msg.t); msg.t = setTimeout(()=>m.classList.remove('show'), 2200);
+  clearTimeout(msg.t); msg.t = setTimeout(()=>m.classList.remove('show'), 2000);
 }
 
 async function api(url, opts){
@@ -272,26 +300,105 @@ async function api(url, opts){
   return j;
 }
 
+/* ---------- abas ---------- */
+function go(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.go === name)));
+  window.scrollTo({top:0});
+  if(name === 'imagens') layoutWall();
+  // ao trocar de aba o painel recarrega a config (pega mudancas feitas na central)
+  reloadCfg();
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+/* ---------- selecao segmentada (tema) ---------- */
+function paintSeg(id, v){
+  $(id).value = v;
+  document.querySelectorAll(`.seg[data-seg="${id}"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if(!b) return;
+  const id = seg.dataset.seg, v = b.dataset.v;
+  paintSeg(id, v);
+  if(id === 'theme'){ cfg.theme = v; save(0); }
+  refreshImgs();
+}));
+
+/* ---------- salvar ---------- */
+// Salva a config inteira; o debounce evita um POST a cada tecla
+function save(delay){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, delay === undefined ? 500 : delay);
+}
+async function flush(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if(!cfg) return;
+  cfg.driver = $('driver').value;
+  cfg.brand = $('brand').value;
+  try{
+    await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
+    msg('Salvo');
+  }catch(e){ msg(e.message, true); }
+}
+
+// Recarrega a config da central quando nao ha alteracao pendente (evita regravar um tema antigo)
+async function reloadCfg(){
+  if(saveTimer || !cfg) return;
+  try{
+    cfg = await api('/api/config');
+    paintAll();
+    renderItems();
+    refreshImgs();
+  }catch(e){ /* sem conexao: mantem o que esta na tela */ }
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) reloadCfg(); });
+
+/* ---------- imagens ---------- */
 function refreshImgs(){
   const t = Date.now();
-  const lp = $('logoPrev'), cp = $('carPrev');
-  lp.onerror = () => { lp.style.display = 'none'; };
-  cp.onerror = () => { cp.style.display = 'none'; };
-  lp.onload = () => { lp.style.display = ''; };
-  cp.onload = () => { cp.style.display = ''; };
-  const wp = $('wallPrev'), mp = $('mapPrev');
-  wp.onerror = () => { wp.style.display = 'none'; };
-  wp.onload = () => { wp.style.display = ''; };
-  mp.onerror = () => { mp.style.display = 'none'; };
-  mp.onload = () => { mp.style.display = ''; };
-  lp.src = '/img/logo?t=' + t;
-  cp.src = '/img/car?theme=' + $('carTheme').value + '&t=' + t;
-  wp.src = '/img/wallpaper?theme=' + $('wallTheme').value + '&t=' + t;
-  const wz = String((cfg && cfg[wallKey()]) || '0,0,100').split(',').map(Number);
-  wp.style.objectFit = 'cover';
-  wp.style.transform = 'translate(' + wz[0] + '%, ' + wz[1] + '%) scale(' + (wz[2] / 100) + ')';
-  mp.src = '/img/map?theme=' + $('mapTheme').value + '&t=' + t;
+  const th = cfg ? (cfg.theme || 'padrao') : 'padrao';
+  const set = (id, src) => {
+    const im = $(id);
+    im.onerror = () => { im.style.visibility = 'hidden'; };
+    im.onload = () => { im.style.visibility = 'visible'; };
+    im.src = src;
+  };
+  set('logoPrev', '/img/logo?t=' + t);
+  set('carPrev', '/img/car?theme=' + $('carTheme').value + '&t=' + t);
+  set('mapPrev', '/img/map?theme=' + $('mapTheme').value + '&t=' + t);
+  const wp = $('wallPrev');
+  wp.onload = () => { layoutWall(); wp.style.visibility = 'visible'; };
+  wp.onerror = () => { wp.style.visibility = 'hidden'; };
+  wp.src = '/img/wallpaper?theme=' + th + '&t=' + t;
 }
+
+// Mesma conta do aparelho (composeWallpaper): cobre a tela, aplica zoom e posicao, sem borda preta
+function wallVals(){
+  const v = String((cfg && cfg.wall) || '0,0,100').split(',').map(Number);
+  return {
+    x: Number.isFinite(v[0]) ? v[0] : 0,
+    y: Number.isFinite(v[1]) ? v[1] : 0,
+    z: Number.isFinite(v[2]) ? v[2] : 100
+  };
+}
+function layoutWall(){
+  const box = $('wallBox'), img = $('wallPrev');
+  if(!box || !img.naturalWidth) return;
+  const W = box.clientWidth;
+  const H = W * SCREEN_H / SCREEN_W;
+  box.style.height = H + 'px';
+  const p = wallVals();
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * (p.z / 100);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+  const bx = (W - dw) / 2 + p.x / 100 * W;
+  const by = (H - dh) / 2 + p.y / 100 * H;
+  img.style.width = dw + 'px';
+  img.style.height = dh + 'px';
+  img.style.left = Math.min(0, Math.max(W - dw, bx)) + 'px';
+  img.style.top = Math.min(0, Math.max(H - dh, by)) + 'px';
+}
+window.addEventListener('resize', layoutWall);
 
 // Foto original do papel de parede: so reduz se for maior que 2048 px, sem cortar
 async function toMaxJpeg(file){
@@ -300,73 +407,13 @@ async function toMaxJpeg(file){
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+  return await new Promise((ok, fail) => c.toBlob(
+    b => b ? ok(b) : fail(new Error('Falha ao converter a imagem')), 'image/jpeg', 0.9));
 }
 
-// Reduz a imagem para a resolucao da tela, cortando as bordas para preencher (JPEG leve)
-const SCREEN_W = 1024, SCREEN_H = 600;
-async function toScreenJpeg(file){
-  const url = URL.createObjectURL(file);
-  try{
-    const img = await new Promise((ok, fail) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = () => fail(new Error('Não consegui abrir esta imagem. Use JPG, PNG ou WebP.'));
-      i.src = url;
-    });
-    const scale = Math.max(SCREEN_W / img.naturalWidth, SCREEN_H / img.naturalHeight);
-    const sw = SCREEN_W / scale, sh = SCREEN_H / scale;
-    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
-    const c = document.createElement('canvas');
-    c.width = SCREEN_W; c.height = SCREEN_H;
-    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, SCREEN_W, SCREEN_H);
-    return await new Promise((ok, fail) => c.toBlob(
-      b => b ? ok(b) : fail(new Error('Falha ao converter a imagem')), 'image/jpeg', 0.85));
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+function themeOf(kind){
+  return kind === 'car' ? $('carTheme').value : kind === 'map' ? $('mapTheme').value : (cfg.theme || 'padrao');
 }
-
-function thumbSrc(it){
-  const t = Date.now();
-  if(it.icon === 'custom') return '/img/icon/' + it.id + '?t=' + t;
-  if(it.icon && it.icon.startsWith('lib:')) return '/img/lib/' + it.icon.slice(4);
-  return '/img/default/' + it.id + '?t=' + t;
-}
-
-function appOptions(current){
-  let h = '<option value="">Escolha um app</option>';
-  let found = false;
-  for(const a of apps){
-    const sel = !!current && (a.component === current || (!current.includes('/') && a.component.startsWith(current + '/')));
-    if(sel) found = true;
-    h += `<option value="${esc(a.component)}" ${sel?'selected':''}>${esc(a.label)}</option>`;
-  }
-  if(current && !found){
-    h += `<option value="${esc(current)}" selected>${esc(current)} (app oculto)</option>`;
-  }
-  return h;
-}
-
-const CAM_NOTE = {
-  cam_front: 'Saída de vídeo: escolha o app da câmera frontal.',
-};
-
-function save(){
-  clearTimeout(timer);
-  timer = setTimeout(async ()=>{
-    cfg.driver = $('driver').value;
-    cfg.brand = $('brand').value;
-    try{
-      await api('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg)});
-      msg('Salvo');
-    }catch(e){
-      msg(e.message, true);
-    }
-  }, 600);
-}
-
-function themeOf(kind){ return kind === 'car' ? $('carTheme').value : kind === 'wallpaper' ? $('wallTheme').value : kind === 'map' ? $('mapTheme').value : 'padrao'; }
 
 async function upload(kind, id, file){
   if(!file) return;
@@ -389,8 +436,110 @@ async function reset(kind, id){
   }catch(e){ msg(e.message, true); }
 }
 
-const openLib = new Set();
-const appLibOpen = new Set();   // lista de apps: a grade so abre ao escolher Biblioteca
+$('logoFile').addEventListener('change', e => { upload('logo', null, e.target.files[0]); e.target.value = ''; });
+$('carFile').addEventListener('change', e => { upload('car', null, e.target.files[0]); e.target.value = ''; });
+$('mapFile').addEventListener('change', e => { upload('map', null, e.target.files[0]); e.target.value = ''; });
+$('logoReset').addEventListener('click', () => reset('logo', null));
+$('carReset').addEventListener('click', () => reset('car', null));
+$('mapReset').addEventListener('click', () => reset('map', null));
+
+$('wallFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  try{
+    msg('Ajustando para a tela…');
+    const blob = await toMaxJpeg(f);
+    await api('/api/upload?kind=wallpaper&theme=' + (cfg.theme || 'padrao'), {method:'POST', body: blob});
+    msg('Papel de parede atualizado');
+    refreshImgs();
+  }catch(err){ msg(err.message, true); }
+});
+$('wallReset').addEventListener('click', () => reset('wallpaper', null));
+
+function renderWallLib(){
+  const box = $('wallLib'); box.innerHTML = '';
+  [1,2,3,4].forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Papel de parede ' + n);
+    b.innerHTML = '<img src="/img/wall_lib/' + n + '" alt="">';
+    b.addEventListener('click', () => useLib(n));
+    box.appendChild(b);
+  });
+}
+async function useLib(n){
+  try{
+    const blob = await (await fetch('/img/wall_lib/' + n)).blob();
+    await api('/api/upload?kind=wallpaper&theme=' + (cfg.theme || 'padrao'), {method:'POST', body: blob});
+    msg('Papel de parede aplicado');
+    refreshImgs();
+  }catch(e){ msg(e.message, true); }
+}
+
+// Posicao e brilho: a previa muda na hora; a central recebe depois de salvar
+function onWallPos(){
+  const x = +$('wallX').value, y = +$('wallY').value, z = +$('wallZ').value;
+  $('wallXVal').textContent = x + '%';
+  $('wallYVal').textContent = y + '%';
+  $('wallZVal').textContent = z + '%';
+  cfg.wall = x + ',' + y + ',' + z;
+  layoutWall();
+  save();
+}
+['wallX','wallY','wallZ'].forEach(id => $(id).addEventListener('input', onWallPos));
+$('wallBright').addEventListener('input', e => {
+  cfg.wallBright = +e.target.value;
+  $('wallBrightVal').textContent = e.target.value + '%';
+  save();
+});
+
+/* ---------- informacoes: versao e atualizacao ---------- */
+async function checkUpd(){
+  const info = $('updStatus');
+  info.className = 'status';
+  info.textContent = 'Verificando atualização…';
+  try{
+    const u = await api('/api/update');
+    $('verText').textContent = 'Versão: ' + u.current;
+    if(u.available){
+      info.className = 'status new';
+      info.textContent = 'Atualização ' + u.latest + ' disponível. Abra Ajustes na central e toque em Instalar atualização.';
+    } else {
+      info.textContent = 'Você está na versão mais recente.';
+    }
+  }catch(e){
+    info.textContent = 'Não consegui verificar agora. Confira a internet da central.';
+  }
+}
+$('updCheck').addEventListener('click', checkUpd);
+
+/* ---------- motorista e marca ---------- */
+$('driver').addEventListener('input', () => save());
+$('brand').addEventListener('input', () => save());
+
+/* ---------- topo, rodape, aplicativos ---------- */
+function thumbSrc(it){
+  const t = Date.now();
+  if(it.icon === 'custom') return '/img/icon/' + it.id + '?t=' + t;
+  if(it.icon && it.icon.startsWith('lib:')) return '/img/lib/' + it.icon.slice(4);
+  return '/img/default/' + it.id + '?t=' + t;
+}
+
+function appOptions(current){
+  let h = '<option value="">Escolha um app</option>';
+  let found = false;
+  for(const a of apps){
+    const sel = !!current && (a.component === current || (!current.includes('/') && a.component.startsWith(current + '/')));
+    if(sel) found = true;
+    h += `<option value="${esc(a.component)}" ${sel?'selected':''}>${esc(a.label)}</option>`;
+  }
+  if(current && !found){
+    h += `<option value="${esc(current)}" selected>${esc(current)} (app oculto)</option>`;
+  }
+  return h;
+}
+
 function renderItems(){
   for(const g of ['top','side','bottom']){
     const box = $(g); box.innerHTML = '';
@@ -420,15 +569,15 @@ function renderItems(){
               <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
               <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
             </select>
-            ${libOpen ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
+            ${libOpen ? `<div class="libgrid icons" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
               `<button type="button" data-lib="${n}" aria-pressed="${it.icon === 'lib:'+n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
-            ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
+            ${src === 'custom' ? `<label class="btnfile" for="u-${uid}" style="margin-top:10px">Escolher imagem</label><input class="vh" type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
           ` : ''}
         </div>
         <div class="col">
           ${!sys ? `<label class="chk"><input type="checkbox" data-f="visible" ${it.visible?'checked':''}> Mostrar</label>` : ''}
-          ${movable ? `<button class="btn ghost icon" type="button" data-mv="-1" aria-label="Mover ${esc(it.label)} para cima">▲</button>
-                       <button class="btn ghost icon" type="button" data-mv="1" aria-label="Mover ${esc(it.label)} para baixo">▼</button>` : ''}
+          ${movable ? `<button class="btn sm" type="button" data-mv="-1" aria-label="Mover ${esc(it.label)} para cima">▲</button>
+                       <button class="btn sm" type="button" data-mv="1" aria-label="Mover ${esc(it.label)} para baixo">▼</button>` : ''}
         </div>`;
 
       r.querySelectorAll('[data-f]').forEach(inp => {
@@ -447,13 +596,13 @@ function renderItems(){
           openLib.add(uid);
         }
         else { it.icon = 'custom'; openLib.delete(uid); }
-        save(); renderItems();
+        save(0); renderItems();
       });
 
       r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
         it.icon = 'lib:' + b.dataset.lib;
-        openLib.delete(uid);   // fecha a biblioteca depois de escolher
-        save(); renderItems();
+        openLib.delete(uid);
+        save(0); renderItems();
       }));
 
       const up = r.querySelector('[data-up]');
@@ -465,202 +614,35 @@ function renderItems(){
         if(j < 0 || j >= items.length) return;
         [items[i], items[j]] = [items[j], items[i]];
         items.forEach((x, k) => x.order = k + 1);
-        save(); renderItems();
+        save(0); renderItems();
       }));
-
       box.appendChild(r);
     });
   }
 }
 
-$('logoFile').addEventListener('change', e => upload('logo', null, e.target.files[0]));
-$('carFile').addEventListener('change', e => upload('car', null, e.target.files[0]));
-$('logoReset').addEventListener('click', () => reset('logo', null));
-$('carReset').addEventListener('click', () => reset('car', null));
-$('wallFile').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  if(!f) return;
-  try{
-    msg('Ajustando para a tela…');
-    const blob = await toMaxJpeg(f);
-    await api('/api/upload?kind=wallpaper&theme=' + $('wallTheme').value, {method:'POST', body: blob});
-    msg('Papel de parede atualizado');
-    refreshImgs();
-  }catch(err){ msg(err.message, true); }
-  e.target.value = '';
+$('hidevol').addEventListener('change', e => {
+  ['top','side','bottom'].forEach(g => cfg[g].forEach(it => { if (VOLUME_IDS.includes(it.id)) it.visible = !e.target.checked; }));
+  renderItems();
+  save(0);
 });
-$('wallReset').addEventListener('click', () => reset('wallpaper', null));
-['carTheme','wallTheme','mapTheme'].forEach(id => $(id).addEventListener('change', refreshImgs));
-$('wallBright').addEventListener('input', e => { cfg.wallBright = +e.target.value; $('wallBrightVal').textContent = e.target.value; save(); });
-function renderWallLib(){
-  const box = $('wallLib'); box.innerHTML = '';
-  [1,2,3,4].forEach(n => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Papel de parede ' + n);
-    b.innerHTML = '<img src="/img/wall_lib/' + n + '" alt="">';
-    b.addEventListener('click', () => useLib(n));
-    box.appendChild(b);
-  });
-}
-async function useLib(n){
-  try{
-    const blob = await (await fetch('/img/wall_lib/' + n)).blob();
-    await api('/api/upload?kind=wallpaper&theme=' + $('wallTheme').value, {method:'POST', body: blob});
-    msg('Papel de parede aplicado neste tema');
-    refreshImgs();
-  }catch(e){ msg(e.message, true); }
-}
-function wallKey(){ return $('wallTheme').value === 'neon' ? 'wallNeon' : 'wallPadrao'; }
-function setWallSliders(){
-  const v = String((cfg && cfg[wallKey()]) || '0,0,100').split(',').map(Number);
-  $('wallX').value = v[0]; $('wallY').value = v[1]; $('wallZ').value = v[2];
-  $('wallXVal').textContent = v[0]; $('wallYVal').textContent = v[1]; $('wallZVal').textContent = v[2];
-}
-function onWallPos(){
-  const x = +$('wallX').value, y = +$('wallY').value, z = +$('wallZ').value;
-  $('wallXVal').textContent = x; $('wallYVal').textContent = y; $('wallZVal').textContent = z;
-  cfg[wallKey()] = x + ',' + y + ',' + z;
-  save(); refreshImgs();
-}
-['wallX','wallY','wallZ'].forEach(id => $(id).addEventListener('input', onWallPos));
-$('wallTheme').addEventListener('change', setWallSliders);
-function setBright(){ const v = (cfg && cfg.wallBright != null) ? cfg.wallBright : 25; $('wallBright').value = v; $('wallBrightVal').textContent = v; }
-$('mapFile').addEventListener('change', e => upload('map', null, e.target.files[0]));
-async function checkUpd(){
-  const info = $('updInfo'), inst = $('updInstall');
-  info.textContent = 'Verificando…'; inst.style.display = 'none';
-  try{
-    const u = await api('/api/update');
-    info.textContent = u.available
-      ? ('Nova versão ' + u.latest + ' disponível (instalada: ' + u.current + ').')
-      : ('Você está na versão mais recente (' + u.current + ').');
-    if (u.available) inst.style.display = '';
-  }catch(e){ info.textContent = e.message; }
-}
-async function installUpd(){
-  try{
-    await api('/api/update/install', {method:'POST'});
-    msg('Instalação iniciada: confirme na tela da central');
-  }catch(e){ msg(e.message, true); }
-}
-$('mapReset').addEventListener('click', () => reset('map', null));
-$('driver').addEventListener('input', save);
-$('brand').addEventListener('input', save);
-$('theme').addEventListener('change', e => { cfg.theme = e.target.value; save(); });
 
-// ---------- Todos os Aplicativos ----------
-function appThumb(a){
-  const t = Date.now();
-  if(a.icon === 'custom') return '/img/appicon/' + a.safe + '?t=' + t;
-  if(a.icon && a.icon.startsWith('ic_')) return '/img/lib/' + a.icon;
-  return '/img/appdef/' + a.safe + '?t=' + t;
-}
-
-function normalizeApps(){
-  [1,2,3].forEach(g => {
-    allApps.filter(x => x.group === g).sort((x,y) => x.order - y.order).forEach((x,i) => x.order = i);
-  });
-}
-
-function saveApps(){
-  clearTimeout(allTimer);
-  allTimer = setTimeout(async ()=>{
-    try{
-      await api('/api/allapps', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(allApps)});
-      msg('Salvo');
-    }catch(e){ msg(e.message, true); }
-  }, 500);
-}
-
-function moveApp(a, dir){
-  normalizeApps();
-  const same = allApps.filter(x => x.group === a.group).sort((x,y) => x.order - y.order);
-  const i = same.indexOf(a), j = i + dir;
-  if(i < 0 || j < 0 || j >= same.length) return;
-  const t = a.order; a.order = same[j].order; same[j].order = t;
-  normalizeApps(); saveApps(); renderApps();
-}
-
-function renderApps(){
-  const box = $('allapps');
-  if(!box) return; // secao Todos os Aplicativos removida do painel
-  box.innerHTML = '';
-  allApps.sort((a,b) => a.group - b.group || a.order - b.order);
-  allApps.forEach(a => {
-    const uid = 'app-' + a.safe;
-    const src = a.icon === 'custom' ? 'custom' : (a.icon && a.icon.startsWith('ic_') ? 'lib' : 'default');
-    const r = document.createElement('div');
-    r.className = 'row';
-    r.innerHTML = `
-      <img class="thumb" src="${appThumb(a)}" alt="" onerror="this.style.display='none'">
-      <div class="grow">
-        <label for="n-${uid}">Nome</label>
-        <input type="text" id="n-${uid}" value="${esc(a.label)}">
-        <div class="small">Nome original: ${esc(a.base)}</div>
-        <label for="g-${uid}">Grupo</label>
-        <select id="g-${uid}">
-          <option value="1" ${a.group===1?'selected':''}>01 · Últimos instalados</option>
-          <option value="2" ${a.group===2?'selected':''}>02</option>
-          <option value="3" ${a.group===3?'selected':''}>03</option>
-        </select>
-        <label for="s-${uid}">Ícone</label>
-        <select id="s-${uid}">
-          <option value="default" ${src==='default'?'selected':''}>Padrão</option>
-          <option value="lib" ${src==='lib'?'selected':''}>Biblioteca</option>
-          <option value="custom" ${src==='custom'?'selected':''}>Enviar imagem</option>
-        </select>
-        ${src === 'lib' && appLibOpen.has(a.safe) ? `<div class="libgrid" role="group" aria-label="Biblioteca de ícones">${lib.map(n =>
-          `<button type="button" data-lib="${n}" aria-pressed="${a.icon === n}" aria-label="Ícone ${n}"><img src="/img/lib/${n}" alt=""></button>`).join('')}</div>` : ''}
-        ${src === 'lib' && !appLibOpen.has(a.safe) ? `<button type="button" class="btn ghost" data-libopen>Trocar ícone</button>` : ''}
-        ${src === 'custom' ? `<label class="filebtn" for="u-${uid}">Escolher imagem</label><input type="file" id="u-${uid}" accept="image/*" data-up>` : ''}
-      </div>
-      <div class="col">
-        <label class="chk"><input type="checkbox" data-show ${a.hidden?'':'checked'}> Mostrar</label>
-        <button class="btn ghost icon" type="button" data-mv="-1" aria-label="Subir ${esc(a.label)}">▲</button>
-        <button class="btn ghost icon" type="button" data-mv="1" aria-label="Descer ${esc(a.label)}">▼</button>
-      </div>`;
-
-    r.querySelector('input[type=text]').addEventListener('input', e => {
-      a.label = e.target.value.trim() || a.base;
-      saveApps();
-    });
-    r.querySelector('[data-show]').addEventListener('change', e => {
-      a.hidden = !e.target.checked;
-      saveApps();
-    });
-    r.querySelector('select[id^="g-"]').addEventListener('change', e => {
-      a.group = parseInt(e.target.value, 10);
-      a.order = 1e9;   // vai para o fim do grupo
-      normalizeApps(); saveApps(); renderApps();
-    });
-    r.querySelector('select[id^="s-"]').addEventListener('change', e => {
-      if(e.target.value === 'default') { a.icon = null; appLibOpen.delete(a.safe); }
-      else if(e.target.value === 'lib') { a.icon = a.icon && a.icon.startsWith('ic_') ? a.icon : (lib[0] || 'ic_apps'); appLibOpen.add(a.safe); }
-      else { a.icon = 'custom'; appLibOpen.delete(a.safe); }
-      saveApps(); renderApps();
-    });
-    const libOpenBtn = r.querySelector('[data-libopen]');
-    if(libOpenBtn) libOpenBtn.addEventListener('click', () => { appLibOpen.add(a.safe); renderApps(); });
-    r.querySelectorAll('[data-lib]').forEach(b => b.addEventListener('click', () => {
-      a.icon = b.dataset.lib;
-      appLibOpen.delete(a.safe);   // fecha a biblioteca depois de escolher
-      saveApps(); renderApps();
-    }));
-    const up = r.querySelector('[data-up]');
-    if(up) up.addEventListener('change', async e => {
-      const f = e.target.files[0];
-      if(!f) return;
-      try{
-        await api('/api/upload?kind=appicon&key=' + encodeURIComponent(a.key), {method:'POST', body: f});
-        a.icon = 'custom';
-        msg('Ícone atualizado');
-        renderApps();
-      }catch(err){ msg(err.message, true); }
-    });
-    r.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => moveApp(a, parseInt(b.dataset.mv, 10))));
-    box.appendChild(r);
-  });
+/* ---------- carga inicial ---------- */
+function paintAll(){
+  $('driver').value = cfg.driver || '';
+  $('brand').value = cfg.brand || '';
+  paintSeg('theme', cfg.theme || 'padrao');
+  paintSeg('carTheme', cfg.theme || 'padrao');
+  paintSeg('mapTheme', cfg.theme || 'padrao');
+  const b = (cfg.wallBright != null) ? cfg.wallBright : 25;
+  $('wallBright').value = b;
+  $('wallBrightVal').textContent = b + '%';
+  const p = wallVals();
+  $('wallX').value = p.x; $('wallY').value = p.y; $('wallZ').value = p.z;
+  $('wallXVal').textContent = p.x + '%';
+  $('wallYVal').textContent = p.y + '%';
+  $('wallZVal').textContent = p.z + '%';
+  $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));
 }
 
 (async function init(){
@@ -668,21 +650,11 @@ function renderApps(){
     cfg = await api('/api/config');
     apps = await api('/api/apps');
     lib = await api('/api/library');
-    $('driver').value = cfg.driver || '';
-    $('brand').value = cfg.brand || '';
-    setBright();
-    $('theme').value = cfg.theme || 'padrao';
-    ['carTheme','wallTheme','mapTheme'].forEach(id => $(id).value = cfg.theme || 'padrao');
-    setWallSliders();
+    paintAll();
     renderWallLib();
     refreshImgs();
     renderItems();
-    $('hidevol').checked = ['top','side','bottom'].some(g => cfg[g].some(it => it.id === 'vol_minus' && !it.visible));
-    $('hidevol').onchange = (e) => {
-      ['top','side','bottom'].forEach(g => cfg[g].forEach(it => { if (VOLUME_IDS.includes(it.id)) it.visible = !e.target.checked; }));
-      renderItems();
-      save();
-    };
+    checkUpd();
   }catch(e){
     msg('Não consegui carregar: ' + e.message, true);
   }
