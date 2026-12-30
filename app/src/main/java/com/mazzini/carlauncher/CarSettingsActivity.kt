@@ -63,58 +63,69 @@ class CarSettingsActivity : Activity() {
             setPadding(dp(20), dp(18), dp(20), dp(20))
         }
 
-        // Cabecalho: titulo, logo da Marketingzzini, texto e QR code grande
-        page.addView(TextView(this).apply {
-            text = "Ajustes da central"
-            setTextColor(Color.WHITE)
-            textSize = 28f
-            typeface = AppFont.regular()
-            gravity = Gravity.CENTER
+        // Cabecalho: titulo a esquerda e logo da Marketingzzini a direita, na mesma linha
+        page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@CarSettingsActivity).apply {
+                text = "Ajustes da central"
+                setTextColor(Color.WHITE)
+                textSize = 26f
+                typeface = AppFont.regular()
+                gravity = Gravity.START
+                setOnLongClickListener {
+                    startActivity(Intent(this@CarSettingsActivity, DiagActivity::class.java))
+                    true
+                }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ImageView(this@CarSettingsActivity).apply {
+                setImageResource(R.drawable.marketingzzini_logo)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "Logo Marketingzzini"
+            }, LinearLayout.LayoutParams(dp(150), dp(40)))
         })
-        page.addView(ImageView(this).apply {
-            setImageResource(R.drawable.marketingzzini_logo)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Logo Marketingzzini"
-            layoutParams = LinearLayout.LayoutParams(dp(170), dp(44)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(10)
-            }
-        })
-        page.addView(TextView(this).apply {
-            text = "Para ajustar pelo celular, escaneie o QR code com a câmera do celular ou digite o endereço no navegador, estando na mesma rede Wi-Fi da central."
-            setTextColor(MUTED)
-            textSize = 15f
-            typeface = AppFont.light()
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, 0)
-        })
-        page.addView(ImageView(this).apply {
-            setImageBitmap(qrBitmap(url, dp(260)))
-            setBackgroundColor(Color.WHITE)
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            contentDescription = "Código QR com o endereço $url"
-            layoutParams = LinearLayout.LayoutParams(dp(296), dp(296)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(16)
-            }
-        })
-        page.addView(TextView(this).apply {
-            text = url
-            setTextColor(MUTED)
-            textSize = 15f
-            typeface = AppFont.regular()
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, 0)
+        // Texto explicativo e endereco a esquerda; QR code a direita
+        page.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(LinearLayout(this@CarSettingsActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@CarSettingsActivity).apply {
+                    text = "Para ajustar pelo celular, escaneie o QR Code com a câmera ou digite o endereço no navegador, os dois precisam estar na mesma rede Wi-Fi da central."
+                    setTextColor(MUTED)
+                    textSize = 15f
+                    typeface = AppFont.light()
+                    gravity = Gravity.START
+                })
+                addView(TextView(this@CarSettingsActivity).apply {
+                    text = url
+                    setTextColor(Color.WHITE)
+                    textSize = 12f
+                    typeface = AppFont.regular()
+                    gravity = Gravity.START
+                    setPadding(0, dp(8), 0, 0)
+                })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(16) })
+            addView(ImageView(this@CarSettingsActivity).apply {
+                setImageBitmap(qrBitmap(url, dp(140)))
+                setBackgroundColor(Color.WHITE)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                contentDescription = "Código QR com o endereço $url"
+                layoutParams = LinearLayout.LayoutParams(dp(156), dp(156))
+            })
         })
 
-        // Versao atual e atualizacao (verifica ao abrir); instalar so aparece quando ha versao nova
+        // Versao atual e botao de busca na mesma linha; instalar so aparece quando ha versao nova
         val verCard = card("Versão da central")
+        val verRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val verTxt = TextView(this).apply {
             text = "Versão atual: ${UpdateChecker.installedCode(this@CarSettingsActivity)}"
             setTextColor(Color.WHITE)
-            textSize = 20f
+            textSize = 18f
             typeface = AppFont.regular()
-            setPadding(0, dp(6), 0, 0)
         }
         val updStatus = TextView(this).apply {
             text = "Verificando atualização…"
@@ -127,114 +138,32 @@ class CarSettingsActivity : Activity() {
             visibility = View.GONE
         }
         val checkBtn = ghostButton("Buscar atualização") { runUpdateCheck(updStatus, installBtn) }
-        verCard.addView(verTxt)
+        verRow.addView(verTxt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        verRow.addView(checkBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        verCard.addView(verRow)
         verCard.addView(updStatus)
-        verCard.addView(checkBtn)
         verCard.addView(installBtn)
         page.addView(verCard)
         runUpdateCheck(updStatus, installBtn)
 
-        // Secao Tema: layout e cores da tela inicial (vale ao voltar para a tela inicial)
-        val temaBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        temaBody.addView(hint("O tema muda o layout e as cores da tela inicial. Vale ao voltar para a tela inicial."))
-        val temaBtns = mutableListOf<Button>()
-        val temaRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(14) }
-        }
-        fun temaBtn(text: String, id: String) = Button(this).apply {
-            this.text = text
-            isAllCaps = false
-            textSize = 16f
-            minimumHeight = dp(52)
-            tag = id
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
-            setOnClickListener { cfg.theme = id; scheduleAutoSave(); recolorTema(temaBtns) }
-        }
-        temaBtns.add(temaBtn("Padrão", "padrao"))
-        temaBtns.add(temaBtn("Azul neon", "neon"))
-        temaBtns.forEach { temaRow.addView(it) }
-        recolorTema(temaBtns)
-        temaBody.addView(temaRow)
-        addBlock(page, "Tema", temaBody)
-
-        // Secao Imagens: logotipo, foto do carro e mapa
-        val imgs = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        imgs.addView(hint("O fundo da foto do carro e do logotipo vira transparente automaticamente."))
-        imagesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        imgs.addView(imagesBox)
-        renderImages()
-        val mapSize = getSharedPreferences("launcher_ui", MODE_PRIVATE).getString("map_size", null)
-        imgs.addView(hint(
-            if (mapSize != null) "Tamanho do mapa: ${mapSize.replace("x", " x ")} px. A imagem é recortada para preencher o espaço."
-            else "Tamanho do mapa: abra a tela inicial uma vez para medir o espaço."
-        ))
-        addBlock(page, "Imagens", imgs)
-
-        // Secao Aplicativos: lista, ocultar, grupo e ordem
-        val c2 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        c2.addView(editor)
-        renderEditor()
-        addBlock(page, "Aplicativos", c2)
-
-        // Secao Sistema: reiniciar multimidia (oculto) e atualizar o launcher
-        val sysPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        sysPage.addView(hint("Atualizar baixa a versão mais nova do CarLauncher e pede confirmação na tela."))
-        // Reinicia so a multimidia (Android do aparelho), com confirmacao antes
-        // Oculto por enquanto (a funcao continua no codigo)
-        sysPage.addView(Button(this).apply {
-            visibility = android.view.View.GONE
-            text = "Reiniciar Central Multimídia"
-            isAllCaps = false
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            background = box(CARD, 0xFF4A4A4A.toInt(), 12)
-            setCompoundDrawablesWithIntrinsicBounds(getDrawable(R.drawable.ic_power), null, null, null)
-            compoundDrawablePadding = dp(10)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(14) }
-            setOnClickListener { confirmReboot() }
-        })
-
-        // Atualiza o launcher pela propria central (verifica, baixa e pede confirmacao na tela)
-        sysPage.addView(Button(this).apply {
-            text = "Atualizar launcher"
-            isAllCaps = false
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            background = box(CARD, 0xFF4A4A4A.toInt(), 12)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = dp(14) }
-            setOnClickListener { UpdateChecker.checkAndInstall(this@CarSettingsActivity) }
-        })
-        addBlock(page, "Sistema", sysPage)
-
-        // Rodape fixo: Salvar e o endereco ADB centralizado
+        // Rodape fixo: so o endereco ADB (o ajuste salva sozinho)
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
-            setPadding(dp(20), dp(8), dp(20), dp(12))
-            addView(button("Salvar") { save() })
+            setPadding(dp(20), dp(2), dp(20), dp(6))
             addView(TextView(this@CarSettingsActivity).apply {
                 text = "ADB: adb connect $ip:5555"
                 setTextColor(0xFF9A9A9A.toInt())
-                textSize = 13f
+                textSize = 11f
                 gravity = Gravity.CENTER
-                setPadding(0, dp(10), 0, 0)
+                setPadding(0, 0, 0, 0)
             })
         }
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.BLACK)
-            addView(page)
-        }
+        page.setBackgroundColor(Color.BLACK)
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
-            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(footer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         })
     }

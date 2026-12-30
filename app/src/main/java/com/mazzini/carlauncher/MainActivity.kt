@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     private val radioFocusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
         val lost = change == android.media.AudioManager.AUDIOFOCUS_LOSS ||
             change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        Diag.log(this, "foco de audio mudou: $change (radio tocando=${radioView.playing})")
         // Logo depois de ligar, o proprio app de radio pode pedir o foco; ignora esses primeiros segundos
         val grace = android.os.SystemClock.elapsedRealtime() - radioFocusSince < 4000L
         if (lost && radioView.playing && !grace) {
@@ -77,12 +78,14 @@ class MainActivity : Activity() {
             radioFocusListener, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN
         ) == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         if (ok) radioFocusSince = android.os.SystemClock.elapsedRealtime()
+        Diag.log(this, "pedir foco para o radio: ${if (ok) "ok" else "recusado"}")
         return ok
     }
 
     private fun releaseRadioFocus() {
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
         am.abandonAudioFocus(radioFocusListener)
+        Diag.log(this, "soltar foco do radio")
     }
 
     /** Troca de favorita. Se a frequencia nao muda (chegou na ultima ou na primeira), volta ao outro extremo. */
@@ -165,7 +168,10 @@ class MainActivity : Activity() {
     }
 
     private val radioOffReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) { stopRadioIfPlaying() }
+        override fun onReceive(c: Context?, i: Intent?) {
+            Diag.log(this@MainActivity, "broadcast RADIO_OFF (CarLink aberto)")
+            stopRadioIfPlaying()
+        }
     }
 
     /** Para o rádio se ele estiver tocando. Usado quando o CarPlay assume o som. */
@@ -180,6 +186,7 @@ class MainActivity : Activity() {
     // Tela apagada = carro desligado: para o GPS mesmo se o launcher continuar na frente (ex.: overlay do CarPlay)
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
+            Diag.log(ctx, "tela: ${intent.action}")
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> stopGps()
                 Intent.ACTION_SCREEN_ON -> {
@@ -199,6 +206,12 @@ class MainActivity : Activity() {
             registerReceiver(radioOffReceiver, radioOffFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(radioOffReceiver, radioOffFilter)
+        }
+        val keyFilter = IntentFilter("com.jancar.services.action.key.event")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(keyEventReceiver, keyFilter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(keyEventReceiver, keyFilter)
         }
         super.onCreate(savedInstanceState)
         AppFont.init(this)
@@ -278,8 +291,22 @@ class MainActivity : Activity() {
     /** Tema em uso: se mudar nos ajustes ou no painel, a tela inicial e recriada com o novo layout. */
     private var appliedTheme = "padrao"
 
+    /** Tela inicial de novo (ex.: botao casinha): registra e segue o fluxo normal. */
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        Diag.log(this, "tela inicial (novo intent) action=${intent?.action}")
+    }
+
+    /** Teclas do volante vindas do servico da central: so registra, nao consome. */
+    private val keyEventReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            Diag.log(this@MainActivity, "tecla: id=${i?.getIntExtra("key_event_id", -1)} tipo=${i?.getIntExtra("key_event_type", -1)}")
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        Diag.log(this, "tela inicial em foco (onResume)")
         if (LauncherStore.load(this).theme != appliedTheme) { recreate(); return }
         window.decorView.post { AppFont.apply(window.decorView) }
         cfg = LauncherStore.load(this)
